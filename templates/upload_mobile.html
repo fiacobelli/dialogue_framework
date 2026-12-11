@@ -48,7 +48,7 @@
         <div class="card">
             <h2>{{ t('Add Photos') }}</h2>
             <p class="upload-prompt">
-                {{ t('Add up to three photos for your page. Tap a photo slot to replace it.') }}
+                {{ t('Add up to three photos for your page. Tap a photo slot to add or change it.') }}
             </p>
 
             <div class="photo-grid">
@@ -71,9 +71,6 @@
 
             <input type="file" id="libraryInput" accept="image/*" multiple>
             <input type="file" id="cameraInput" accept="image/*" capture="environment">
-            <button class="submit-btn" type="button" onclick="selectPhoto('library')">
-                {{ t('Choose Photos') }}
-            </button>
             <button class="submit-btn" type="button" onclick="selectPhoto('camera')">
                 {{ t('Take a New Photo') }}
             </button>
@@ -81,7 +78,7 @@
             <div class="status" id="status"></div>
 
             <button class="submit-btn" id="submitBtn" disabled>
-                {{ t('Done - Return to Main Page') }}
+                {{ t('Close this window') }}
             </button>
         </div>
     </div>
@@ -167,16 +164,13 @@
             slot.addEventListener('click', () => selectPhoto('library', index));
         });
 
-        function returnToMainPage() {
-            if (window.history.length > 1) {
-                window.history.back();
-                return;
-            }
+        // Never use history.back(): a scanned QR code often opens in a reused tab, so "back" leaves the app.
+        function closeUploadPage() {
             window.close();
-            setStatus(T('Return to the main interview page to continue.'), 'success');
+            setStatus(T('All done. You can close this page and return to the tablet.'), 'success');
         }
 
-        document.getElementById('submitBtn').addEventListener('click', returnToMainPage);
+        document.getElementById('submitBtn').addEventListener('click', closeUploadPage);
 
         function setStatus(msg, type) {
             const el = document.getElementById('status');

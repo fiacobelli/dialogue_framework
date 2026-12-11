@@ -69,13 +69,13 @@ class App {
                 return;
             }
             if (this.conversationActive && !this._paused && this._emptyCount < 2 && reason !== 'audio_too_large') {
-                ui.setStatus("I didn't catch that clearly. I'll keep listening; you can also type your answer.");
+                ui.setStatus(T("I didn't catch that clearly. I'll keep listening; you can also type your answer."));
                 speechManager.startListening();
             } else {
                 this._emptyCount = 0;
                 const message = reason === 'audio_too_large'
                     ? T('That answer was longer than this recorder can send at once. Please try again in a shorter response, or type your answer.')
-                    : "I didn't catch that clearly. Please try speaking again, or type your answer.";
+                    : T("I didn't catch that clearly. Please try speaking again, or type your answer.");
                 ui.setStatus(message);
                 ui.showIdle();
             }
@@ -126,7 +126,7 @@ class App {
         speechManager.on('error', ({ type, message }) => {
             console.error('Speech error:', type, message);
             if (type !== 'no-speech' && type !== 'aborted') {
-                ui.setStatus(message || "I had a little trouble with the microphone. You can try again or type your answer.");
+                ui.setStatus(T(message || "I had a little trouble with the microphone. You can try again or type your answer."));
             }
             turnManager.reset();
         });
@@ -272,10 +272,16 @@ class App {
             this._startupReady = true;
             ui.updateProgress(data.progress);
             ui.clearMessage();
-            ui.showMicPreflight('ready', T('Ludi is ready.'), T('Tap begin interview when you are ready.'));
-            ui.setBeginLoading(false, T('Begin interview'));
-            ui.showBeginOverlay();
             ui.setStatus('');
+            // The Start tap on the avatar page usually lets this page play sound, so begin right away.
+            // If the browser still blocks audio, fall back to a single Begin button.
+            if (this._audioAllowed()) {
+                this.beginInterview();
+            } else {
+                ui.showMicPreflight('ready', T('Ludi is ready.'), T('Tap begin interview when you are ready.'));
+                ui.setBeginLoading(false, T('Begin interview'));
+                ui.showBeginOverlay();
+            }
 
             const preview = document.getElementById('avatarPreview');
             if (preview) {
@@ -304,6 +310,15 @@ class App {
                 this._startupTimeoutHandle = null;
             }
         }
+    }
+
+    _audioAllowed() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return false;
+        const ctx = new Ctx();
+        const allowed = ctx.state === 'running';
+        ctx.close();
+        return allowed;
     }
 
     async beginInterview() {
@@ -855,6 +870,7 @@ class App {
 
         const controls = document.querySelectorAll('.revision-request button');
         controls.forEach((button) => { button.disabled = true; });
+        btn.classList.add('is-busy');
         btn.textContent = T('Updating preview...');
         ui.setStatus(T('Updating your private preview...'));
         try {
@@ -867,6 +883,7 @@ class App {
             console.error(err);
         } finally {
             controls.forEach((button) => { button.disabled = false; });
+            btn.classList.remove('is-busy');
             btn.textContent = T('Update Preview');
         }
     }

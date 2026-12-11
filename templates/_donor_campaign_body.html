@@ -15,8 +15,8 @@
             </div>
             <div class="campaign-topbar-actions">
                 <span>{{ t('Help share this story') }}</span>
-                <a class="campaign-share-icon" href="{{ campaign.share.facebook }}" target="_blank" rel="noopener" aria-label="{{ t('Share on Facebook') }}">FB</a>
-                <a class="campaign-share-icon" href="{{ campaign.share.whatsapp }}" target="_blank" rel="noopener" aria-label="{{ t('Share on WhatsApp') }}">WA</a>
+                <a class="campaign-share-icon" href="{{ campaign.share.facebook }}" target="_blank" rel="noopener" aria-label="{{ t('Share on Facebook') }}">{{ icons.brand('facebook') }}</a>
+                <a class="campaign-share-icon" href="{{ campaign.share.whatsapp }}" target="_blank" rel="noopener" aria-label="{{ t('Share on WhatsApp') }}">{{ icons.brand('whatsapp') }}</a>
                 <a class="campaign-share-icon" href="{{ campaign.share.email }}" aria-label="{{ t('Share by email') }}">{{ t('Email') }}</a>
                 <a class="campaign-btn primary" href="#share">{{ t('How to help') }}</a>
             </div>
@@ -153,8 +153,8 @@
                         <h3>{{ t("Share {name}'s page", name=name) }}</h3>
                     </div>
                     <div class="campaign-share-actions">
-                        <a class="campaign-btn primary" href="{{ campaign.share.facebook }}" target="_blank" rel="noopener">Facebook</a>
-                        <a class="campaign-btn primary" href="{{ campaign.share.whatsapp }}" target="_blank" rel="noopener">WhatsApp</a>
+                        <a class="campaign-btn primary" href="{{ campaign.share.facebook }}" target="_blank" rel="noopener">{{ icons.brand('facebook') }} Facebook</a>
+                        <a class="campaign-btn primary" href="{{ campaign.share.whatsapp }}" target="_blank" rel="noopener">{{ icons.brand('whatsapp') }} WhatsApp</a>
                         <a class="campaign-btn primary" href="{{ campaign.share.email }}">{{ t('Email') }}</a>
                         <button class="campaign-btn ghost" type="button" id="copyBtn" onclick='copyCampaignLink({{ url | tojson }})'>{{ t('Copy Link') }}</button>
                     </div>

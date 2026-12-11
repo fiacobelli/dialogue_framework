@@ -62,6 +62,7 @@ class UIController {
         const btn = this.elements.beginBtn;
         if (!btn) return;
         btn.disabled = Boolean(isLoading);
+        btn.hidden = Boolean(isLoading);
         if (label) {
             btn.textContent = label;
             return;
@@ -421,6 +422,7 @@ class UIController {
         const btn = document.getElementById('generateBtn');
         if (btn) {
             btn.disabled = false;
+            btn.classList.remove('is-busy');
             btn.textContent = T('Preview My Page');
         }
     }
@@ -442,6 +444,7 @@ class UIController {
         const btn = document.getElementById('generateBtn');
         if (btn) {
             btn.disabled = true;
+            btn.classList.add('is-busy');
             btn.textContent = T('Preparing your preview...');
         }
     }
@@ -453,25 +456,8 @@ class UIController {
         if (this.elements.generateSection) this.elements.generateSection.style.display = 'none';
         if (this.elements.reviewSection) this.elements.reviewSection.style.display = 'block';
 
-        const fields = {
-            reviewName: data.name || '',
-            reviewHeadline: data.headline || '',
-            reviewShortIntro: data.short_intro || '',
-            reviewPersonalIdentity: data.personal_identity || data.my_story || '',
-            reviewKidneyJourney: data.kidney_journey || '',
-            reviewDailyImpact: data.daily_impact || data.my_struggle || '',
-            reviewTransplantHope: data.transplant_hope || data.my_hope || '',
-            reviewDonorMessage: data.donor_message || '',
-        };
-        Object.entries(fields).forEach(([id, value]) => {
-            const el = document.getElementById(id);
-            if (el) el.value = value;
-        });
-
         this.showCampaignPreview(data, document.getElementById('draftPreview'), { privatePreview: true });
         this.showHeroPhotoPicker(data);
-        const editPanel = document.getElementById('editStoryPanel');
-        if (editPanel) editPanel.open = false;
         const revisionInstruction = document.getElementById('revisionInstruction');
         if (revisionInstruction) revisionInstruction.value = '';
     }
@@ -501,8 +487,8 @@ class UIController {
         container.hidden = false;
         container.innerHTML = `
             <div class="hero-photo-picker-copy">
-                <strong>Choose your main photo</strong>
-                <span>This becomes the most prominent photo people see.</span>
+                <strong>${T('Choose your main photo')}</strong>
+                <span>${T('This becomes the most prominent photo people see.')}</span>
             </div>
             <div class="hero-photo-options">
                 ${photos.map((photo, index) => `
@@ -536,19 +522,12 @@ class UIController {
             container.innerHTML = data.preview_html;
             return;
         }
-        container.innerHTML = '<p class="preview-error">Preview is unavailable. Please regenerate the page draft.</p>';
+        container.innerHTML = `<p class="preview-error">${T('Preview is unavailable. Please regenerate the page draft.')}</p>`;
     }
 
     getDraftReviewEdits() {
+        // Story fields are not edited here; the server keeps the draft text for any field not sent.
         return {
-            name: document.getElementById('reviewName')?.value.trim() || '',
-            headline: document.getElementById('reviewHeadline')?.value.trim() || '',
-            short_intro: document.getElementById('reviewShortIntro')?.value.trim() || '',
-            personal_identity: document.getElementById('reviewPersonalIdentity')?.value.trim() || '',
-            kidney_journey: document.getElementById('reviewKidneyJourney')?.value.trim() || '',
-            daily_impact: document.getElementById('reviewDailyImpact')?.value.trim() || '',
-            transplant_hope: document.getElementById('reviewTransplantHope')?.value.trim() || '',
-            donor_message: document.getElementById('reviewDonorMessage')?.value.trim() || '',
             hero_photo: document.querySelector('input[name="heroPhoto"]:checked')?.value || '',
         };
     }
@@ -591,7 +570,8 @@ class UIController {
     }
 
     showMicrositePreview(data) {
-        document.getElementById('siteName').textContent = `${data.name}'s Story`;
+        const storyTitle = T("{name}'s Story", { name: data.name });
+        document.getElementById('siteName').textContent = storyTitle;
 
         this.showCampaignPreview(data, document.getElementById('siteContent'));
         document.getElementById('sitePhotos').innerHTML = '';
@@ -602,9 +582,9 @@ class UIController {
         document.getElementById('shareFb').href =
             `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(fullUrl)}`;
         document.getElementById('shareWa').href =
-            `https://wa.me/?text=${encodeURIComponent(`${data.name}'s Story: ${fullUrl}`)}`;
+            `https://wa.me/?text=${encodeURIComponent(`${storyTitle}: ${fullUrl}`)}`;
         document.getElementById('shareEmail').href =
-            `mailto:?subject=${encodeURIComponent(`${data.name}'s Story`)}` +
+            `mailto:?subject=${encodeURIComponent(storyTitle)}` +
             `&body=${encodeURIComponent(fullUrl)}`;
 
         this.elements.micrositePreview.classList.add('visible');

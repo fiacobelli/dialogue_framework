@@ -76,6 +76,10 @@ body.campaign-page { margin: 0; background: var(--c-paper); }
     padding: 0 12px;
     text-decoration: none;
 }
+.campaign-share-icon .brand-icon { height: 24px; width: 24px; }
+.campaign-share-icon .brand-facebook { color: #0866FF; }
+.campaign-share-icon .brand-whatsapp { color: #25D366; }
+.campaign-share-actions .brand-icon { height: 22px; margin-right: 8px; vertical-align: -5px; width: 22px; }
 .campaign-share-icon:hover { background: #F4FAFF; border-color: rgba(45, 115, 185, 0.32); }
 .campaign-topbar .campaign-btn.primary { background: #2D7DD2; min-width: 210px; }
 
