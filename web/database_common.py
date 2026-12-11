@@ -43,6 +43,7 @@ ALLOWED_EVENT_TYPES = {
     'listening_aborted',
     'mic_preflight_started',
     'mic_preflight_result',
+    'backchannel_played',
 }
 
 ALLOWED_EVENT_METADATA = {
@@ -77,6 +78,7 @@ ALLOWED_EVENT_METADATA = {
     'transcribe_result',
     'error_name',
     'error_message',
+    'phrase',
 }
 
 

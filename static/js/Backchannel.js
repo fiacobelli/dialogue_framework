@@ -1,18 +1,17 @@
 /**
  * Backchannel - fills the silence between the end of the patient's answer and LUDI's reply.
  *
- * When an answer is sent, LUDI says a short neutral phrase ("Okay, I see."). If the reply is still
- * not ready when that phrase ends, LUDI says one longer phrase ("Let me think about that.").
- * Once the reply arrives, no new phrase starts; SitePal queues the reply right after the one playing.
- * Phrases only play through SitePal (queued speech); the browser-voice fallback is skipped because
- * its per-phrase "ended" event would open the microphone before the reply is spoken.
+ * If the reply has not started BACKCHANNEL_DELAY_MS after the patient stops, LUDI says one soft
+ * listening phrase ("I hear you."). One phrase per wait at most, never on two answers in a row,
+ * and never the same phrase twice in a row (repetition irritates listeners).
+ * SitePal queues the reply right after the phrase. Phrases only play through SitePal; the
+ * browser-voice fallback is skipped because its "ended" event would open the microphone early.
  */
 class Backchannel {
     constructor() {
-        this._waiting = false;
-        this._played = [];
+        this._timer = null;
         this._last = null;
-        this._onTalkEnded = () => this._playSecond();
+        this._playedLastTurn = false;
     }
 
     _phrases() {
@@ -21,39 +20,35 @@ class Backchannel {
 
     /** Ask SitePal to fetch every phrase now so they play instantly later. */
     preload() {
-        const { first, second } = this._phrases();
-        [...first, ...second].forEach(text => preloadFillerText(text));
+        this._phrases().forEach(text => preloadFillerText(text));
     }
 
-    /** Start filling the silence. Returns the phrase spoken, or '' if none. */
+    /**
+     * Schedule a phrase for this wait. Returns the phrase (sent with the answer so the reply does
+     * not repeat it), or '' when this turn gets none.
+     */
     start() {
         this.stop();
-        this._played = [];
-        if (!canSpeakFiller()) return '';
-        this._waiting = true;
-        document.addEventListener('sitePalTalkEnded', this._onTalkEnded);
-        return this._say('first');
-    }
-
-    /** The reply is ready (or the turn ended): stop adding phrases. */
-    stop() {
-        this._waiting = false;
-        document.removeEventListener('sitePalTalkEnded', this._onTalkEnded);
-    }
-
-    _playSecond() {
-        if (!this._waiting || this._played.length >= 2) return;
-        this._say('second');
-    }
-
-    _say(kind) {
-        const options = this._phrases()[kind].filter(text => text !== this._last);
+        if (!canSpeakFiller() || this._playedLastTurn) {
+            this._playedLastTurn = false;
+            return '';
+        }
+        const options = this._phrases().filter(text => text !== this._last);
         const text = options[Math.floor(Math.random() * options.length)];
-        this._last = text;
-        this._played.push(text);
-        speechManager.recordEvent('backchannel_played', { text, kind });
-        speakFillerText(text);
+        this._timer = setTimeout(() => {
+            this._timer = null;
+            this._last = text;
+            this._playedLastTurn = true;
+            speechManager.recordEvent('backchannel_played', { phrase: text });
+            speakFillerText(text);
+        }, BACKCHANNEL_DELAY_MS);
         return text;
+    }
+
+    /** The reply is ready (or the turn ended): cancel a phrase that has not started yet. */
+    stop() {
+        if (this._timer) clearTimeout(this._timer);
+        this._timer = null;
     }
 }
 

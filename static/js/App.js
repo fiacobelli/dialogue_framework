@@ -56,7 +56,7 @@ class App {
     _setupSpeechHandlers() {
         speechManager.on('transcript', ({ full }) => ui.showTranscript(full, false));
 
-        // As soon as a story answer is sent for transcription, fill the wait with a short phrase.
+        // When a story answer is sent for transcription, schedule a short phrase for the wait (Backchannel.js).
         // Name and yes/no answers are skipped: their replies come back in about a second.
         speechManager.on('transcribing', () => {
             if (dictation.active) return;

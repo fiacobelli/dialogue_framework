@@ -206,13 +206,6 @@
                     {{ t('Only choose photos you are comfortable sharing with others.') }}
                 </p>
 
-                <div id="qrSection" class="qr-section" style="display:none;">
-                    <p>{{ t('Scan to add photos from your phone.') }}</p>
-                    <img id="qrCode" alt="{{ t('Mobile upload QR code') }}">
-                    <p class="upload-link-line">{{ t('Or open:') }} <a id="uploadLink" href="#" target="_blank"></a></p>
-                    <p id="photoProgress">{{ t('{count}/3 photos uploaded', count=0) }}</p>
-                </div>
-
                 <div class="photo-grid">
                     <div class="photo-slot" id="photo0" role="button" tabindex="0" title="{{ t('Choose photo') }}" data-role="before">
                         <span class="photo-slot-plus">+</span>
@@ -230,20 +223,28 @@
                         <small>{{ t('My hope after transplant') }}</small>
                     </div>
                 </div>
+                <p id="photoProgress">{{ t('{count}/3 photos uploaded', count=0) }}</p>
                 <div id="photoStatus" class="photo-status" aria-live="polite"></div>
                 <input type="file" id="photoInput" accept="image/*" multiple style="display:none">
+
+                <div id="qrSection" class="qr-section" style="display:none;">
+                    <p>{{ t('Scan to add photos from your phone.') }}</p>
+                    <img id="qrCode" alt="{{ t('Mobile upload QR code') }}">
+                    <p class="upload-link-line">{{ t('Or open:') }} <a id="uploadLink" href="#" target="_blank"></a></p>
+                </div>
+
                 <button class="secondary-action-btn" type="button" id="continueWithPhotosBtn" disabled>
                     {{ t('Continue with these photos') }}
                 </button>
             </div>
 
             <div id="generateSection" class="generate-section" style="display:none;">
+                <button id="generateBtn" type="button">{{ t('Preview My Page') }}</button>
                 <details class="name-input">
                     <summary>{{ t('Change the name on my page') }}</summary>
                     <label for="patientName">{{ t('Name to show on your page') }}</label>
                     <input type="text" id="patientName" placeholder="{{ t('Use the name you gave Ludi') }}">
                 </details>
-                <button id="generateBtn" type="button">{{ t('Preview My Page') }}</button>
             </div>
 
             <div class="review-section" id="reviewSection" style="display:none;">
@@ -252,8 +253,10 @@
                 <p class="review-copy">
                     {{ t('This preview is private. Review the page below, make corrections if needed, then approve it when it looks right.') }}
                 </p>
+                <a class="jump-to-changes" href="#reviewChanges">{{ t('Make changes') }} &#8595;</a>
 
                 <div class="donor-page-preview" id="draftPreview"></div>
+                <div class="review-changes" id="reviewChanges">
                 <div class="hero-photo-picker" id="heroPhotoPicker" aria-label="{{ t('Choose main photo') }}"></div>
 
                 <div class="revision-request">
@@ -265,18 +268,23 @@
                                 data-instruction="Make the wording more formal while preserving every fact.">{{ t('Make More Formal') }}</button>
                         <button type="button" class="revision-preset"
                                 data-instruction="Make the wording more compelling while preserving every fact and avoiding exaggeration.">{{ t('Make More Compelling') }}</button>
-                        <button type="button" class="revision-preset speak-change-btn" id="speakChangeBtn">&#127908; {{ t('Other: say what to change') }}</button>
                     </div>
                     <label for="revisionInstruction">{{ t('Something else you would like changed?') }}</label>
-                    <textarea id="revisionInstruction" rows="3" maxlength="500"
-                              placeholder="{{ t('Describe another change') }}"></textarea>
+                    <div class="revision-input-row">
+                        <textarea id="revisionInstruction" rows="3" maxlength="500"
+                                  placeholder="{{ t('Describe another change') }}"></textarea>
+                        <button type="button" class="speak-change-btn" id="speakChangeBtn">&#127908; {{ t('Other: say what to change') }}</button>
+                    </div>
                     <button id="reviseDraftBtn" type="button">{{ t('Update Preview') }}</button>
                 </div>
+                </div>
 
-                <p class="publication-consent">
-                    {{ t("You'll get a link to your page. Anyone you share the link with can see it.") }}
-                </p>
-                <button id="publishBtn" type="button">{{ t('Finish and get my link') }}</button>
+                <div class="review-finish">
+                    <p class="publication-consent">
+                        {{ t("You'll get a link to your page. Anyone you share the link with can see it.") }}
+                    </p>
+                    <button id="publishBtn" type="button">{{ t('Finish and get my link') }}</button>
+                </div>
             </div>
 
             <div class="celebration-section" id="celebrationSection" style="display:none;">

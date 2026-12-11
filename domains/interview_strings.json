@@ -1,6 +1,6 @@
 {
   "es": {
-    "Hi there, I'm {avatar_name}. I'm here to help you create materials to find a living donor, by learning your story in your own words. You can skip anything or correct me at any point. You can give your full name or just your first name. What name would you like shown on your page?": "Hola, soy {avatar_name}. Estoy aquí para ayudarle a crear materiales para encontrar un donante en vida, conociendo su historia en sus propias palabras. Puede saltarse cualquier pregunta o corregirme en cualquier momento. Puede dar su nombre completo o solo su primer nombre. ¿Qué nombre le gustaría mostrar en su página?",
+    "Hi there, I'm {avatar_name}. I'm here to help you create materials to find a living donor, by learning your story in your own words. You can skip anything or correct me at any point. What is your name?": "Hola, soy {avatar_name}. Estoy aquí para ayudarle a crear materiales para encontrar un donante en vida, conociendo su historia en sus propias palabras. Puede saltarse cualquier pregunta o corregirme en cualquier momento. ¿Cómo se llama?",
     "Welcome back, I'm {avatar_name}. I'm glad you're here again. Let's continue telling your story together. What name would you like shown on your page?": "Qué gusto verle de nuevo, soy {avatar_name}. Sigamos contando su historia juntos. ¿Qué nombre le gustaría mostrar en su página?",
     "What name would you like shown on your page?": "¿Qué nombre le gustaría mostrar en su página?",
     "Are you ready to begin?": "¿Podemos comenzar?",
@@ -73,6 +73,7 @@
     "Choose main photo": "Elegir la foto principal",
     "Change the writing style": "Cambiar el estilo de redacción",
     "Make More Informal": "Más informal",
+    "Make changes": "Hacer cambios",
     "Make More Formal": "Más formal",
     "Make More Compelling": "Más convincente",
     "Something else you would like changed?": "¿Hay algo más que le gustaría cambiar?",

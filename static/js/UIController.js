@@ -340,7 +340,7 @@ class UIController {
 
     showQRSection() {
         const section = document.getElementById('qrSection');
-        if (section) section.style.display = 'block';
+        if (section) section.style.display = '';
     }
 
     setQRCode(qrImage, uploadUrl) {

@@ -556,7 +556,7 @@ class InterviewGoalManager:
                 "Hi there, I'm {avatar_name}. "
                 "I'm here to help you create materials to find a living donor, by learning your story in your own words. "
                 "You can skip anything or correct me at any point. "
-                "You can give your full name or just your first name. What name would you like shown on your page?",
+                "What is your name?",
                 lang, avatar_name=avatar_name,
             )
 

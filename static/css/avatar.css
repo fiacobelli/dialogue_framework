@@ -1344,50 +1344,76 @@
     text-align: center;
 }
 
-/* Landscape tablets: side-by-side columns so the photo screen fits without scrolling,
-   and the review controls sit next to each other under the full-width preview. */
-@media (min-width: 1024px) and (orientation: landscape) {
-    #conversation-screen.post-interview-mode .photo-section.visible {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        column-gap: 40px;
-        align-items: center;
-    }
-
-    #conversation-screen.post-interview-mode .photo-section > * { grid-column: 1 / -1; }
-    #conversation-screen.post-interview-mode .photo-section > .qr-section { grid-column: 1; }
-
-    #conversation-screen.post-interview-mode .photo-section > .photo-grid {
-        grid-column: 2;
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    #conversation-screen.post-interview-mode .photo-section > .photo-grid .photo-slot { width: auto; }
-
-    #conversation-screen.post-interview-mode .review-section {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        column-gap: 32px;
-        align-items: start;
-    }
-
-    #conversation-screen.post-interview-mode .review-section > * { grid-column: 1 / -1; }
-    #conversation-screen.post-interview-mode .review-section > .hero-photo-picker { grid-column: 1; margin: 0; }
-    #conversation-screen.post-interview-mode .review-section > .revision-request { grid-column: 2; margin: 0; }
-    #conversation-screen.post-interview-mode .review-section:has(> .hero-photo-picker[hidden]) > .revision-request { grid-column: 1 / -1; }
+/* Photo screen: one column. The 3 slots come first with the count under them, the phone (QR)
+   option is a compact row below, then Continue, so everything fits a landscape tablet. */
+#conversation-screen.post-interview-mode .photo-consent-note {
+    background: none;
+    border: none;
+    color: #57534E !important;
+    padding: 0;
+    max-width: 760px;
 }
 
-/* "Other: say what to change" sits under the three style buttons and shows when it is listening. */
-#conversation-screen.post-interview-mode .revision-presets .speak-change-btn {
-    grid-column: 1 / -1;
-    border: 2px solid #E86F2C;
+#conversation-screen.post-interview-mode .photo-section .photo-grid { margin: 20px 0 8px; }
+/* Shorter slots on short (landscape) screens so Continue stays visible without scrolling. */
+#conversation-screen.post-interview-mode .photo-section .photo-slot {
+    width: clamp(160px, min(20vw, 25vh), 220px);
+    min-height: clamp(160px, min(20vw, 25vh), 220px);
+}
+#conversation-screen.post-interview-mode #photoProgress { margin: 0 0 8px; }
+
+#conversation-screen.post-interview-mode .qr-section {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 20px;
+    max-width: 640px;
+    margin: 8px auto 0;
+    padding: 12px 16px;
+}
+
+#conversation-screen.post-interview-mode .qr-section p { text-align: left; margin: 0; }
+#conversation-screen.post-interview-mode #qrCode { grid-row: 1 / span 2; max-width: 110px; margin: 0; }
+
+/* Preview screen: a link at the top jumps to the changes, which sit in one column under the
+   preview; the microphone sits beside the text box (say it or type it), and Finish is set apart
+   below a divider so it is not confused with Update. */
+.jump-to-changes {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 8px;
     color: #C45D20;
+    font-weight: 700;
 }
 
-#conversation-screen.post-interview-mode .revision-presets .speak-change-btn.is-listening {
+#conversation-screen.post-interview-mode .review-changes { scroll-margin-top: 16px; }
+#conversation-screen.post-interview-mode .review-changes .hero-photo-picker { margin: 0 0 24px; }
+
+.revision-input-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+    gap: 10px;
+}
+
+#conversation-screen.post-interview-mode .revision-input-row .speak-change-btn {
+    margin: 0;
+    background: #FFFDF9;
+    border: 2px solid #E86F2C;
+    border-radius: 10px;
+    color: #C45D20;
+    font-weight: 700;
+}
+
+#conversation-screen.post-interview-mode .revision-input-row .speak-change-btn.is-listening {
     background: #E86F2C;
     color: white;
     animation: pulse-opacity 1.4s ease-in-out infinite;
+}
+
+#conversation-screen.post-interview-mode .review-finish {
+    margin-top: 28px;
+    padding-top: 28px;
+    border-top: 2px solid #E7DDD5;
 }
 
 /* "Listen" buttons added to the private preview by ReadAloud.js */
