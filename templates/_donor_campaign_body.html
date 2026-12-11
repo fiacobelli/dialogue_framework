@@ -47,6 +47,11 @@
                     <article class="campaign-story-card campaign-story-card--lead" aria-labelledby="why-kidney" data-read-aloud>
                         <p class="campaign-mini-label">{{ t('Why I need a kidney') }}</p>
                         <h2 id="why-kidney">{{ t('My kidney journey') }}</h2>
+                        {% if photos.journey %}
+                        <figure class="campaign-story-photo">
+                            <img src="{{ photos.journey.url }}" alt="{{ t('Photo showing {name} during treatment or daily life with kidney disease', name=name) }}" loading="lazy">
+                        </figure>
+                        {% endif %}
                         <p>{{ content.kidney_journey }}</p>
                         {% if content.daily_impact %}
                         <div class="campaign-daily-impact">
@@ -56,6 +61,11 @@
                         {% endif %}
 
                         <h3>{{ t('What a transplant could make possible') }}</h3>
+                        {% if photos.hope %}
+                        <figure class="campaign-story-photo">
+                            <img src="{{ photos.hope.url }}" alt="{{ t('Photo showing what life after transplant could make possible for {name}', name=name) }}" loading="lazy">
+                        </figure>
+                        {% endif %}
                         <p>{{ content.transplant_hope }}</p>
                         {% if campaign.pull_quote %}
                         <blockquote class="campaign-inline-quote">{{ campaign.pull_quote }}</blockquote>
@@ -73,42 +83,6 @@
                 </aside>
             </div>
 
-            {% if photos.before or photos.during or photos.after %}
-            <div class="campaign-shell campaign-photo-story-heading reveal">
-                <p class="campaign-mini-label">{{ t('Before, during, and after') }}</p>
-                <h3>{{ t('My kidney journey in three moments') }}</h3>
-                <p>{{ t('These photos help show the person behind the diagnosis, what life is like now, and what a transplant could make possible.') }}</p>
-            </div>
-            <div class="campaign-shell campaign-photo-story reveal" aria-label="{{ t("{name}'s kidney journey in photos", name=name) }}">
-                {% if photos.before %}
-                <figure>
-                    <img src="{{ photos.before.url }}" alt="{{ t('Photo showing {name} before kidney disease took center stage', name=name) }}" loading="lazy">
-                    <figcaption>
-                        <strong>{{ t('Before kidney disease took center stage') }}</strong>
-                        <span>{{ content.personal_identity }}</span>
-                    </figcaption>
-                </figure>
-                {% endif %}
-                {% if photos.during %}
-                <figure>
-                    <img src="{{ photos.during.url }}" alt="{{ t('Photo showing {name} during treatment or daily life with kidney disease', name=name) }}" loading="lazy">
-                    <figcaption>
-                        <strong>{{ t('During treatment and daily life now') }}</strong>
-                        <span>{{ content.daily_impact or content.kidney_journey }}</span>
-                    </figcaption>
-                </figure>
-                {% endif %}
-                {% if photos.after %}
-                <figure>
-                    <img src="{{ photos.after.url }}" alt="{{ t('Photo showing what life after transplant could make possible for {name}', name=name) }}" loading="lazy">
-                    <figcaption>
-                        <strong>{{ t('After transplant, what I hope for') }}</strong>
-                        <span>{{ content.transplant_hope }}</span>
-                    </figcaption>
-                </figure>
-                {% endif %}
-            </div>
-            {% endif %}
         </section>
 
         <section class="campaign-impact" aria-labelledby="impact-title">

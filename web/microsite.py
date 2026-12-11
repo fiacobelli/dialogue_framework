@@ -320,7 +320,8 @@ def _share_context(name: str, content: dict, url: str, photo_items: list[dict], 
 
 
 def _photo_slots(photo_items: list[dict] | None, hero_choice: str | None = None) -> dict:
-    """Map uploaded photos to independent top-image and before/during/after story slots."""
+    """Place each uploaded photo once: the top (hero) photo, then one in the kidney-journey
+    part of the story and one in the transplant-hope part."""
     ordered = list(photo_items or [])
     by_role = {}
     for item in ordered:
@@ -333,17 +334,17 @@ def _photo_slots(photo_items: list[dict] | None, hero_choice: str | None = None)
     if hero is None:
         hero = by_role.get('before') or (ordered[0] if ordered else None)
 
-    before = by_role.get('before') or (ordered[0] if len(ordered) > 0 else None)
-    during = by_role.get('during') or (ordered[1] if len(ordered) > 1 else None)
-    after = by_role.get('hope') or (ordered[2] if len(ordered) > 2 else None)
-    return {
-        'hero': hero,
-        'before': before,
-        'during': during,
-        'after': after,
-        'journey': during,
-        'hope': after,
-    }
+    # Prefer the matching role for each story slot; if the patient chose it as the top photo,
+    # use the next photo not shown yet (e.g. the "before" photo) so nothing appears twice.
+    used = [hero]
+    slots = {'hero': hero}
+    for slot, role, index in (('journey', 'during', 1), ('hope', 'hope', 2)):
+        preferred = by_role.get(role) or (ordered[index] if len(ordered) > index else None)
+        if preferred is None or any(preferred is u for u in used):
+            preferred = next((it for it in ordered if not any(it is u for u in used)), None)
+        slots[slot] = preferred
+        used.append(preferred)
+    return slots
 
 
 def _hero_photo_id(photo_items: list[dict], hero_choice: str | None = None) -> str:

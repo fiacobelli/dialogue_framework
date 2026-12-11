@@ -255,106 +255,18 @@ body.campaign-page { margin: 0; background: var(--c-paper); }
 .campaign-help-link:hover { text-decoration: underline; }
 
 /* Photo story + donor supports --------------------------------------------- */
-.campaign-photo-story-heading {
-    margin-top: clamp(44px, 6vw, 74px);
-    max-width: 980px;
-    padding-top: clamp(26px, 4vw, 42px);
-    position: relative;
-}
-.campaign-photo-story-heading::before {
-    background: linear-gradient(90deg, #2D7DD2, #19956C);
-    border-radius: 999px;
-    content: "";
-    height: 4px;
-    left: 28px;
-    position: absolute;
-    top: 0;
-    width: 92px;
-}
-.campaign-photo-story-heading h3 {
-    color: #244762;
-    font: 800 clamp(26px, 3.4vw, 38px)/1.12 var(--font-body);
-    margin: 0 0 10px;
-}
-.campaign-photo-story-heading p:last-child {
-    color: #526D86;
-    font-size: clamp(20px, 1.5vw, 22px);
-    line-height: 1.55;
-    margin: 0;
-    max-width: 760px;
-}
-.campaign-photo-story {
-    counter-reset: journey;
-    display: grid;
-    gap: clamp(18px, 3vw, 28px);
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-top: 24px;
-    max-width: 980px;
-    position: relative;
-}
-.campaign-photo-story::before {
-    background: linear-gradient(90deg, rgba(45, 125, 210, 0.28), rgba(25, 149, 108, 0.26));
-    content: "";
-    height: 3px;
-    left: 10%;
-    position: absolute;
-    right: 10%;
-    top: 20px;
-}
-.campaign-photo-story figure {
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(45, 115, 185, 0.12);
-    border-radius: 18px;
-    box-shadow: 0 18px 40px rgba(37, 82, 65, 0.14);
-    counter-increment: journey;
-    margin: 0;
+.campaign-story-photo {
+    border-radius: 16px;
+    box-shadow: 0 14px 32px rgba(37, 82, 65, 0.14);
+    margin: 18px 0 22px;
     overflow: hidden;
-    position: relative;
-    z-index: 1;
 }
-.campaign-photo-story figure::before {
-    align-items: center;
-    background: #2D7DD2;
-    border: 4px solid #EAF6E8;
-    border-radius: 50%;
-    color: var(--c-white);
-    content: counter(journey);
-    display: flex;
-    font: 900 18px/1 var(--font-body);
-    height: 36px;
-    justify-content: center;
-    left: 18px;
-    position: absolute;
-    top: 14px;
-    width: 36px;
-    z-index: 2;
-}
-.campaign-photo-story img {
+.campaign-story-photo img {
     aspect-ratio: 16 / 10;
     display: block;
-    height: auto;
     object-fit: cover;
     object-position: center 28%;
     width: 100%;
-}
-.campaign-photo-story figcaption {
-    display: block;
-    padding: 18px 20px 22px;
-}
-.campaign-photo-story figcaption strong {
-    color: #244762;
-    display: block;
-    font: 800 18px/1.2 var(--font-body);
-    margin-bottom: 8px;
-}
-.campaign-photo-story figcaption span {
-    color: var(--c-muted);
-    display: -webkit-box;
-    font-size: 18px;
-    line-height: 1.5;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
 }
 
 .campaign-impact {
@@ -443,8 +355,6 @@ body.campaign-page { margin: 0; background: var(--c-paper); }
 .campaign-impact-card:hover, .campaign-step:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 .campaign-step { transition: transform var(--motion), box-shadow var(--motion), border-color var(--motion); }
 .campaign-step:hover { border-color: rgba(255, 255, 255, 0.32); }
-.campaign-photo-story img { transition: transform 0.6s ease; }
-.campaign-photo-story figure:hover img { transform: scale(1.04); }
 .campaign-trust a:hover { text-decoration: underline; }
 
 /* Responsive ---------------------------------------------------------------- */
@@ -461,8 +371,6 @@ body.campaign-page { margin: 0; background: var(--c-paper); }
     .campaign-profile-photo { max-width: 360px; width: 100%; }
     .campaign-story-grid { grid-template-columns: 1fr; }
     .campaign-help-card { position: static; }
-    .campaign-photo-story { grid-template-columns: 1fr; }
-    .campaign-photo-story::before { display: none; }
     .campaign-steps { grid-template-columns: 1fr; }
     .campaign-impact-grid { grid-template-columns: repeat(2, 1fr); }
     .campaign-share-card { align-items: flex-start; flex-direction: column; }
