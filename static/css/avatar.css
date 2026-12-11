@@ -126,6 +126,15 @@
     pointer-events: auto;
 }
 
+/* The page opens straight on the full-screen avatar; the Begin fallback button or an error
+   message (if any) sits where the mic will be. */
+#conversation-screen.conversation-collapsed .begin-overlay {
+    position: absolute;
+    inset: auto 0 32px;
+    margin: 0 auto;
+    pointer-events: auto;
+}
+
 #conversation-screen.conversation-collapsed .restart-row {
     top: 24px;
     bottom: auto;
