@@ -32,7 +32,7 @@
 
 #conversation-screen.post-interview-mode .interaction-panel {
     min-height: 100vh;
-    width: min(1120px, calc(100% - 32px));
+    width: 100%;
     margin: 0 auto;
     background: rgba(255, 253, 249, 0.94);
     border-left: 1px solid rgba(232, 111, 44, 0.12);
@@ -1275,3 +1275,111 @@
     animation: btn-spin 0.8s linear infinite;
 }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
+
+/* ── Tablet sizing for the photo, preview and review screens ────────────────
+   Large text and touch targets for older, low-vision patients (body >= 19px per HHS
+   health-literacy guidance), and use the whole tablet screen instead of a narrow column. */
+#conversation-screen.post-interview-mode .interaction-panel {
+    font-size: 21px;
+}
+
+#conversation-screen.post-interview-mode :is(button, textarea, input) {
+    font-size: inherit;
+}
+
+#conversation-screen.post-interview-mode :is(.photo-section, .generate-section, .review-section, .celebration-section, .microsite-preview) {
+    max-width: 1200px;
+}
+
+#conversation-screen.post-interview-mode :is(.photo-section, .review-section, .celebration-section, .microsite-preview) h2 {
+    font-size: clamp(30px, 3.4vw, 42px);
+}
+
+#conversation-screen.post-interview-mode :is(.photo-status, .photo-consent-note, .upload-link-line, .hero-photo-picker-copy span, .publication-consent) {
+    font-size: 20px;
+}
+
+#conversation-screen.post-interview-mode .hero-photo-picker-copy strong,
+#conversation-screen.post-interview-mode :is(.revision-label, .revision-request label) {
+    font-size: 23px;
+}
+
+#conversation-screen.post-interview-mode :is(#continueWithPhotosBtn, #generateBtn, #publishBtn, #reviseDraftBtn) {
+    display: block;
+    width: 100%;
+    max-width: 440px;
+    min-height: 68px;
+    margin: 16px auto 0;
+    padding: 16px 24px;
+    border-radius: 14px;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+#conversation-screen.post-interview-mode #reviseDraftBtn {
+    background: #FFFDF9;
+    border: 2px solid #4CAF7D;
+    color: #2F7D59;
+}
+
+#conversation-screen.post-interview-mode .revision-presets .revision-preset {
+    min-height: 64px;
+    font-weight: 600;
+}
+
+#conversation-screen.post-interview-mode .photo-slot {
+    width: clamp(170px, 20vw, 220px);
+    min-height: clamp(170px, 20vw, 220px);
+}
+
+#conversation-screen.post-interview-mode .photo-slot strong { font-size: 22px; }
+#conversation-screen.post-interview-mode .photo-slot small { font-size: 18px; }
+#conversation-screen.post-interview-mode .photo-slot img { height: 150px; }
+#conversation-screen.post-interview-mode #qrCode { max-width: 260px; }
+
+#conversation-screen.post-interview-mode .share-btn {
+    min-height: 60px;
+    padding: 14px 22px;
+    font-size: 21px;
+}
+
+/* The "Preview my page" step has a single action: centre it on the screen. */
+#conversation-screen.post-interview-mode .generate-section {
+    margin-top: auto;
+    margin-bottom: auto;
+    max-width: 560px;
+    text-align: center;
+}
+
+/* Landscape tablets: side-by-side columns so the photo screen fits without scrolling,
+   and the review controls sit next to each other under the full-width preview. */
+@media (min-width: 1024px) and (orientation: landscape) {
+    #conversation-screen.post-interview-mode .photo-section.visible {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 40px;
+        align-items: center;
+    }
+
+    #conversation-screen.post-interview-mode .photo-section > * { grid-column: 1 / -1; }
+    #conversation-screen.post-interview-mode .photo-section > .qr-section { grid-column: 1; }
+
+    #conversation-screen.post-interview-mode .photo-section > .photo-grid {
+        grid-column: 2;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #conversation-screen.post-interview-mode .photo-section > .photo-grid .photo-slot { width: auto; }
+
+    #conversation-screen.post-interview-mode .review-section {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 32px;
+        align-items: start;
+    }
+
+    #conversation-screen.post-interview-mode .review-section > * { grid-column: 1 / -1; }
+    #conversation-screen.post-interview-mode .review-section > .hero-photo-picker { grid-column: 1; margin: 0; }
+    #conversation-screen.post-interview-mode .review-section > .revision-request { grid-column: 2; margin: 0; }
+    #conversation-screen.post-interview-mode .review-section:has(> .hero-photo-picker[hidden]) > .revision-request { grid-column: 1 / -1; }
+}

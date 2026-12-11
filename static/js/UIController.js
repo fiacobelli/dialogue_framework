@@ -454,7 +454,7 @@ class UIController {
         this.setPostInterviewMode(true);
         if (this.elements.photoSection) this.elements.photoSection.classList.remove('visible');
         if (this.elements.generateSection) this.elements.generateSection.style.display = 'none';
-        if (this.elements.reviewSection) this.elements.reviewSection.style.display = 'block';
+        if (this.elements.reviewSection) this.elements.reviewSection.style.display = 'grid';
 
         this.showCampaignPreview(data, document.getElementById('draftPreview'), { privatePreview: true });
         this.showHeroPhotoPicker(data);
