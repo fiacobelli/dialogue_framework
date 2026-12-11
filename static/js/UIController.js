@@ -73,6 +73,11 @@ class UIController {
     showMicPreflight(status, message, detail = '') {
         const el = this.elements.micPreflightStatus;
         if (!el) return;
+        // Loading and microphone checks run quietly; the patient only sees a message if something fails.
+        if (status !== 'error') {
+            this.clearMicPreflight();
+            return;
+        }
         el.className = `mic-preflight ${status || 'info'}`;
         el.innerHTML = '';
 
