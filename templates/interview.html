@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/interview.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/microsite_tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/microsite_campaign.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/avatar_picker.css') }}">
 
     <style>
         @media (min-width: 1024px) {
@@ -37,12 +38,21 @@
             };
         })();
 
-        const avatarProfile = {{ avatar_profile | tojson }};
+        // Set when the patient picks an avatar (static/js/AvatarPicker.js).
+        let avatarProfile = {{ avatar_profile | tojson }} || {};
         let language = avatarProfile.language || 1;
         let voice = avatarProfile.voice || 11;
         let engine = avatarProfile.engine || 4;
 
+        // SitePal portal is ready to accept loadSceneByID (the avatar loads when one is picked).
+        function vh_portalReady() {
+            window.sitePalPortalReady = true;
+            if (typeof avatarPicker !== 'undefined') avatarPicker.onPortalReady();
+        }
+
         function vh_sceneLoaded() {
+            // A newer avatar was picked while this one loaded; wait for that one instead.
+            if (typeof avatarPicker !== 'undefined' && !avatarPicker.onSceneLoaded()) return;
             // Keep LUDI looking at the patient instead of following the mouse (SitePal API)
             if (typeof followCursor === 'function') followCursor(0);
             if (typeof recenter === 'function') recenter();
@@ -111,6 +121,7 @@
     </script>
 </head>
 <body class="microsite-interview-page">
+    {% include "_avatar_picker.html" %}
     <div id="conversation-screen" class="conversation-collapsed">
         <div class="avatar-panel">
             <div class="restart-row" id="restartRow" style="display:none;">
@@ -119,20 +130,17 @@
             <button type="button" class="back-btn conversation-toggle-btn" id="conversationToggleBtn"
                     aria-controls="conversationUI" aria-expanded="false">{{ t('Read conversation') }}</button>
             <div class="avatar-frame" id="avatarFrame">
-                <img id="avatarPreview" loading="eager"
-                     src="{{ url_for('static', filename='photos/avatars/' ~ avatar_scene_id ~ '.png') }}"
-                     alt="{{ t('Your guide') }}">
                 <div id="avatar">
                     <script type="text/javascript" src="//vhss-d.oddcast.com/vhost_embed_functions_v4.php?acc=8688641&js=0"></script>
                     <script type="text/javascript">
-                        AC_VHost_Embed(8688641, 400, 533, "", 1, 0, {{ avatar_scene_id }}, 0, 1, 0, "3epui05wd6TRKAR6VBtYFvm4cKrZMwVw", 0, 1);
+                        AC_VHost_Embed(8688641, 400, 533, "", 1, 0, {{ avatar_scene_id }}, 0, 0, 0, "3epui05wd6TRKAR6VBtYFvm4cKrZMwVw", 0, 1);
                     </script>
                 </div>
             </div>
         </div>
 
         <div class="interaction-panel">
-            <a class="hub-back-btn" id="hubBackBtn" href="{{ url_for('index') }}">{{ t('Back to avatar hub') }}</a>
+            <a class="hub-back-btn" id="hubBackBtn" href="{{ url_for('index', lang=lang) }}">{{ t('Back to avatar hub') }}</a>
 
             <div class="begin-overlay" id="beginOverlay" style="display:flex;">
                 <div class="mic-preflight" id="micPreflightStatus" aria-live="polite"></div>
@@ -330,5 +338,6 @@
     <script src="{{ url_for('static', filename='js/UIController.js') }}"></script>
     <script src="{{ url_for('static', filename='js/Dictation.js') }}"></script>
     <script src="{{ url_for('static', filename='js/App.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/AvatarPicker.js') }}"></script>
 </body>
 </html>

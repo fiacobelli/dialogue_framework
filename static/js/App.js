@@ -31,7 +31,7 @@ class App {
         this._setupTurnStateHandlers();
         this._setupSpeechHandlers();
         this._setupUIEvents();
-        await this.startConversation();
+        // The interview starts from the avatar picker's Start button (AvatarPicker.js).
     }
 
     _setupTurnStateHandlers() {
@@ -310,12 +310,6 @@ class App {
                 ui.showMicPreflight('ready', T('Ludi is ready.'), T('Tap begin interview when you are ready.'));
                 ui.setBeginLoading(false, T('Begin interview'));
                 ui.showBeginOverlay();
-            }
-
-            const preview = document.getElementById('avatarPreview');
-            if (preview) {
-                preview.classList.add('fade-out');
-                setTimeout(() => { preview.style.display = 'none'; }, 400);
             }
         } catch (err) {
             const elapsedMs = this._startupStartedAt === null ? null : Math.max(0, Math.round(performance.now() - this._startupStartedAt));
@@ -976,7 +970,7 @@ class App {
     _restartConversation() {
         speechManager.destroy();
         sessionStorage.removeItem('participantCode');
-        window.location.assign(appUrl('/'));
+        window.location.assign(appUrl(`/?lang=${encodeURIComponent(window.APP_LANG || 'en')}`));
     }
 
     _openRestartDialog() {

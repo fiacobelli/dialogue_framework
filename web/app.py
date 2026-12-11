@@ -1,6 +1,6 @@
 """Flask application entry point for the dialogue framework."""
 
-from flask import Flask, Response, render_template, send_from_directory, request, abort, url_for
+from flask import Flask, Response, render_template, send_from_directory, request, abort, url_for, redirect
 from decouple import config
 import os
 from urllib.parse import quote
@@ -47,26 +47,24 @@ init_db()
 
 @app.route('/')
 def index():
-    """Render avatar selection page."""
+    """Render the interview page with the avatar picker on top (one page, no loading screen)."""
     lang = supported_lang(request.args.get('lang'))
-    return render_template('select_avatar.html', avatars=AVATAR_PROFILES, **template_context(lang))
+    avatar_id = request.args.get('avatar')
+    avatar_profile = avatar_profile_for(avatar_id, lang) if avatar_id in AVATAR_PROFILES else None
+    return render_template(
+        'interview.html',
+        **template_context(lang),
+        avatars={key: avatar_profile_for(key, lang) for key in AVATAR_PROFILES},
+        avatar_scene_id=AVATAR_PROFILES[avatar_id if avatar_profile else DEFAULT_AVATAR_ID]['scene_id'],
+        avatar_id=avatar_id if avatar_profile else None,
+        avatar_profile=avatar_profile,
+    )
 
 
 @app.route('/interview')
 def interview():
-    """Render interview page with selected avatar."""
-    avatar_id = request.args.get('avatar', DEFAULT_AVATAR_ID)
-    if avatar_id not in AVATAR_PROFILES:
-        avatar_id = DEFAULT_AVATAR_ID
-    lang = supported_lang(request.args.get('lang'))
-    avatar_profile = avatar_profile_for(avatar_id, lang)
-    return render_template(
-        'interview.html',
-        **template_context(lang),
-        avatar_scene_id=avatar_profile['scene_id'],
-        avatar_id=avatar_id,
-        avatar_profile=avatar_profile,
-    )
+    """Old interview link: the interview now starts on the home page."""
+    return redirect(url_for('index', **request.args))
 
 
 @app.route('/avatar-preview/<int:scene_id>')
