@@ -1,6 +1,6 @@
 {
   "es": {
-    "Hi there, I'm {avatar_name}. I'm here to help you create materials to find a living donor, by learning your story in your own words. You can skip anything or correct me at any point. What name would you like shown on your page? You can give your full name or just your first name.": "Hola, soy {avatar_name}. Estoy aquí para ayudarle a crear materiales para encontrar un donante en vida, conociendo su historia en sus propias palabras. Puede saltarse cualquier pregunta o corregirme en cualquier momento. ¿Qué nombre le gustaría mostrar en su página? Puede dar su nombre completo o solo su primer nombre.",
+    "Hi there, I'm {avatar_name}. I'm here to help you create materials to find a living donor, by learning your story in your own words. You can skip anything or correct me at any point. You can give your full name or just your first name. What name would you like shown on your page?": "Hola, soy {avatar_name}. Estoy aquí para ayudarle a crear materiales para encontrar un donante en vida, conociendo su historia en sus propias palabras. Puede saltarse cualquier pregunta o corregirme en cualquier momento. Puede dar su nombre completo o solo su primer nombre. ¿Qué nombre le gustaría mostrar en su página?",
     "Welcome back, I'm {avatar_name}. I'm glad you're here again. Let's continue telling your story together. What name would you like shown on your page?": "Qué gusto verle de nuevo, soy {avatar_name}. Sigamos contando su historia juntos. ¿Qué nombre le gustaría mostrar en su página?",
     "What name would you like shown on your page?": "¿Qué nombre le gustaría mostrar en su página?",
     "Are you ready to begin?": "¿Podemos comenzar?",
@@ -23,7 +23,9 @@
     "Some people look forward to more time with their family, and others to getting back to work or a hobby. What would you be able to do?": "Algunas personas esperan tener más tiempo con su familia, y otras volver al trabajo o a un pasatiempo. ¿Qué podría hacer usted?",
     "Some people are known for helping others, and some for how much they care for their family. What would the people close to you say about you?": "Algunas personas son conocidas por ayudar a los demás, y otras por lo mucho que cuidan a su familia. ¿Qué diría de usted la gente cercana?",
     "Some people have a spouse or children who help, and others lean on friends or a church. What do the people around you do to help?": "Algunas personas tienen un cónyuge o hijos que les ayudan, y otras se apoyan en amigos o en una iglesia. ¿Qué hacen las personas a su alrededor para ayudarle?",
-    "Thank you for sharing your story with me. The story part is complete, and the next step is to add up to three photos that you may want on your page.": "Gracias por compartir su historia conmigo. La parte de la historia está completa, y el siguiente paso es agregar hasta tres fotos que quiera en su página.",
+    "Thank you for sharing the details of your life with me. I will use your story to create a page to help you find a living donor. The next step is to add up to three photos for your page.": "Gracias por compartir conmigo los detalles de su vida. Usaré su historia para crear una página que le ayude a encontrar un donante en vida. El siguiente paso es agregar hasta tres fotos para su página.",
+    "We're about halfway through.": "Ya vamos por la mitad.",
+    "We're almost done.": "Ya casi terminamos.",
     "Getting started": "Comenzando",
     "Story interview": "Entrevista sobre su historia",
     "Final story details": "Últimos detalles de la historia",

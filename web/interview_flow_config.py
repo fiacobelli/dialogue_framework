@@ -168,8 +168,12 @@ PROGRESS_LABELS = {
 }
 
 FINAL_PHOTOS_PROMPT = (
-    "Thank you for sharing your story with me. "
-    "The story part is complete, and the next step is to add up to three photos that you may want on your page."
+    "Thank you for sharing the details of your life with me. "
+    "I will use your story to create a page to help you find a living donor. "
+    "The next step is to add up to three photos for your page."
 )
+
+# Spoken once, between the acknowledgement and the question, when the interview advances to this step index.
+PROGRESS_CUES = {3: "We're about halfway through.", 5: "We're almost done."}
 
 NO_RESPONSE_SENTINEL = '[no speech detected]'

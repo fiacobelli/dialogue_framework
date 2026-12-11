@@ -24,6 +24,7 @@ from .config import LANGUAGE_NAMES
 from .i18n import tr
 from .interview_flow_config import (
     FINAL_PHOTOS_PROMPT,
+    PROGRESS_CUES,
     FOLLOWUP_EXAMPLES,
     INTERVIEW_STEPS,
     MAX_FOLLOWUPS_PER_SECTION,
@@ -315,6 +316,10 @@ def emit(msg, info_state, state, previous_state, answered_turn, task_type, decis
     # canonical next question verbatim, so a chatty model can never skip or substitute it.
     if task_type in ADVANCE_TASKS and asked_step:
         question = tr(asked_step['question'], lang)
+        step_index = int(state.get('step_index') or 0)
+        cue = PROGRESS_CUES.get(step_index)
+        if cue and step_index != int(previous_state.get('step_index') or 0):
+            question = f"{tr(cue, lang)} {question}"
         norm_reply = (reply or '').strip().lower()
         norm_user = (user_input or '').strip().lower()
         echoed = bool(norm_reply) and (norm_reply in norm_user or norm_user in norm_reply)
@@ -546,7 +551,7 @@ class InterviewGoalManager:
                 "Hi there, I'm {avatar_name}. "
                 "I'm here to help you create materials to find a living donor, by learning your story in your own words. "
                 "You can skip anything or correct me at any point. "
-                "What name would you like shown on your page? You can give your full name or just your first name.",
+                "You can give your full name or just your first name. What name would you like shown on your page?",
                 lang, avatar_name=avatar_name,
             )
 
