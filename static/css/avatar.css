@@ -768,7 +768,7 @@
 }
 
 .photo-section p,
-.review-section p,
+.review-section > p,
 .celebration-section p {
     color: #78716C;
     text-align: center;
@@ -1383,3 +1383,34 @@
     #conversation-screen.post-interview-mode .review-section > .revision-request { grid-column: 2; margin: 0; }
     #conversation-screen.post-interview-mode .review-section:has(> .hero-photo-picker[hidden]) > .revision-request { grid-column: 1 / -1; }
 }
+
+/* "Other: say what to change" sits under the three style buttons and shows when it is listening. */
+#conversation-screen.post-interview-mode .revision-presets .speak-change-btn {
+    grid-column: 1 / -1;
+    border: 2px solid #E86F2C;
+    color: #C45D20;
+}
+
+#conversation-screen.post-interview-mode .revision-presets .speak-change-btn.is-listening {
+    background: #E86F2C;
+    color: white;
+    animation: pulse-opacity 1.4s ease-in-out infinite;
+}
+
+/* "Listen" buttons added to the private preview by ReadAloud.js */
+.read-aloud-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    margin-bottom: 12px;
+    padding: 10px 20px;
+    background: #E86F2C;
+    color: white;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.read-aloud-btn::before { content: '\25B6'; }
+.read-aloud-btn.is-playing { background: #78716C; }
+.read-aloud-btn.is-playing::before { content: '\25A0'; }

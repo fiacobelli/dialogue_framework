@@ -520,6 +520,10 @@ class UIController {
         if (!container) return;
         if (data.preview_html) {
             container.innerHTML = data.preview_html;
+            if (options.privatePreview) {
+                readAloud.stop();
+                readAloud.attach(container);
+            }
             return;
         }
         container.innerHTML = `<p class="preview-error">${T('Preview is unavailable. Please regenerate the page draft.')}</p>`;

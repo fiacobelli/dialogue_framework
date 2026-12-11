@@ -469,6 +469,14 @@ class SpeechManager {
     }
 
     // The kind of answer LUDI's last question expects (e.g. 'readiness' = yes/no)
+    isVADReady() {
+        return Boolean(this._vadReady && this._vad);
+    }
+
+    getExpectedAnswer() {
+        return this._expectedAnswerKind;
+    }
+
     setExpectedAnswer(kind) {
         this._expectedAnswerKind = kind || null;
     }
@@ -513,7 +521,11 @@ class SpeechManager {
         }
     }
 
-    speak(text) {
+    /**
+     * Speak text and resolve when LUDI has finished. afterFiller: a backchannel phrase may still be
+     * playing, so ignore any "talk ended" that arrives before this reply's own audio has started.
+     */
+    speak(text, { afterFiller = false } = {}) {
         if (!text) return Promise.resolve();
         if (!this.turnManager.startSystemTurn()) {
             return Promise.reject(new Error('Cannot speak now'));
@@ -526,7 +538,11 @@ class SpeechManager {
         this._emit('speakStart', { text });
 
         return new Promise((resolve) => {
+            let replyStarted = !afterFiller;
+            const onAudioStart = () => { replyStarted = true; };
             const onEnd = () => {
+                if (!replyStarted) return;
+                document.removeEventListener('sitePalAudioStarted', onAudioStart);
                 document.removeEventListener('sitePalTalkEnded', onEnd);
                 this._speakEndTime = performance.now();
                 this.recordEvent('tts_ended');
@@ -536,6 +552,7 @@ class SpeechManager {
                     resolve();
                 }, 400);
             };
+            document.addEventListener('sitePalAudioStarted', onAudioStart);
             document.addEventListener('sitePalTalkEnded', onEnd);
             speakText(text);
         });
@@ -584,6 +601,8 @@ class SpeechManager {
         if (typeof stopSpeakText === 'function') {
             try { stopSpeakText(); } catch (_) {}
         }
+        // A forced stop must also release a reply still waiting behind a backchannel phrase.
+        document.dispatchEvent(new Event('sitePalAudioStarted'));
         document.dispatchEvent(new Event('sitePalTalkEnded'));
     }
 

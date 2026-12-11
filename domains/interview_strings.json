@@ -309,6 +309,10 @@
     "I didn't catch that clearly. Please try speaking again, or type your answer.": "No le entendí bien. Por favor, intente hablar de nuevo o escriba su respuesta.",
     "I had a little trouble with the microphone. You can try again or type your answer.": "Tuve un pequeño problema con el micrófono. Puede intentarlo de nuevo o escribir su respuesta.",
     "Voice detection unavailable on this device.": "La detección de voz no está disponible en este dispositivo.",
-    "Microphone access requires HTTPS. Please use the secure site.": "El acceso al micrófono requiere HTTPS. Por favor, use el sitio seguro."
+    "Microphone access requires HTTPS. Please use the secure site.": "El acceso al micrófono requiere HTTPS. Por favor, use el sitio seguro.",
+    "Listen": "Escuchar",
+    "Stop": "Detener",
+    "Other: say what to change": "Otro: diga qué cambiar",
+    "Listening... tap when you are done": "Escuchando... toque cuando termine"
   }
 }

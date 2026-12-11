@@ -54,6 +54,24 @@
             document.dispatchEvent(new Event('sitePalTalkEnded'));
         }
 
+        // Fired for each audio SitePal plays (including queued ones); see SpeechManager.speak afterFiller.
+        function vh_audioStarted() {
+            document.dispatchEvent(new Event('sitePalAudioStarted'));
+        }
+
+        // Backchannel phrases: SitePal only, queued (interruptMode 0) so the reply plays straight after.
+        function canSpeakFiller() {
+            return Boolean(window.sitePalReady && typeof sayText === 'function');
+        }
+
+        function speakFillerText(text) {
+            if (canSpeakFiller()) sayText(text, voice, language, engine);
+        }
+
+        function preloadFillerText(text) {
+            if (window.sitePalReady && typeof loadText === 'function') loadText(text, voice, language, engine);
+        }
+
         function speakText(text) {
             if (window.sitePalReady && typeof sayText === 'function') {
                 sayText(text, voice, language, engine);
@@ -239,6 +257,7 @@
                                 data-instruction="Make the wording more formal while preserving every fact.">{{ t('Make More Formal') }}</button>
                         <button type="button" class="revision-preset"
                                 data-instruction="Make the wording more compelling while preserving every fact and avoiding exaggeration.">{{ t('Make More Compelling') }}</button>
+                        <button type="button" class="revision-preset speak-change-btn" id="speakChangeBtn">&#127908; {{ t('Other: say what to change') }}</button>
                     </div>
                     <label for="revisionInstruction">{{ t('Something else you would like changed?') }}</label>
                     <textarea id="revisionInstruction" rows="3" maxlength="500"
@@ -306,7 +325,10 @@
     <script src="{{ url_for('static', filename='js/TurnFinalizer.js') }}"></script>
     <script src="{{ url_for('static', filename='js/SpeechManager.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ConversationAPI.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/Backchannel.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/ReadAloud.js') }}"></script>
     <script src="{{ url_for('static', filename='js/UIController.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/Dictation.js') }}"></script>
     <script src="{{ url_for('static', filename='js/App.js') }}"></script>
 </body>
 </html>

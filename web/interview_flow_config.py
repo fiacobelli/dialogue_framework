@@ -173,6 +173,12 @@ FINAL_PHOTOS_PROMPT = (
     "The next step is to add up to three photos for your page."
 )
 
+# Added to the model instruction when LUDI has already said a short phrase while the reply was prepared.
+BACKCHANNEL_DIRECTIVE = (
+    'You have just said "{phrase}" out loud while thinking. Continue naturally from it: '
+    'do not repeat it and do not start your reply with the same words.'
+)
+
 # Spoken once, between the acknowledgement and the question, when the interview advances to this step index.
 PROGRESS_CUES = {3: "We're about halfway through.", 5: "We're almost done."}
 

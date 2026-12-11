@@ -32,7 +32,7 @@
                 </figure>
             {% endif %}
 
-                <div class="campaign-profile-copy reveal">
+                <div class="campaign-profile-copy reveal" data-read-aloud>
                     <p class="campaign-mini-label">{{ t('Who am I?') }}</p>
                     <h1>{{ content.headline }}</h1>
                     <p class="campaign-profile-lead">{{ content.short_intro }}</p>
@@ -44,7 +44,7 @@
         <section class="campaign-story-band" aria-labelledby="why-kidney">
             <div class="campaign-shell campaign-story-grid">
                 <div class="campaign-story-stack reveal">
-                    <article class="campaign-story-card campaign-story-card--lead" aria-labelledby="why-kidney">
+                    <article class="campaign-story-card campaign-story-card--lead" aria-labelledby="why-kidney" data-read-aloud>
                         <p class="campaign-mini-label">{{ t('Why I need a kidney') }}</p>
                         <h2 id="why-kidney">{{ t('My kidney journey') }}</h2>
                         <p>{{ content.kidney_journey }}</p>

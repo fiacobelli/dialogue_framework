@@ -23,6 +23,7 @@ class App {
         this._startupInProgress = false;
         this._startupStartedAt = null;
         this._startupTimeoutHandle = null;
+        this._backchannelText = '';
     }
 
     async init() {
@@ -55,13 +56,27 @@ class App {
     _setupSpeechHandlers() {
         speechManager.on('transcript', ({ full }) => ui.showTranscript(full, false));
 
+        // As soon as a story answer is sent for transcription, fill the wait with a short phrase.
+        // Name and yes/no answers are skipped: their replies come back in about a second.
+        speechManager.on('transcribing', () => {
+            if (dictation.active) return;
+            const shortAnswer = SHORT_ANSWER_KINDS.includes(speechManager.getExpectedAnswer());
+            this._backchannelText = (this.conversationActive && !shortAnswer) ? backchannel.start() : '';
+        });
+
         speechManager.on('complete', async ({ transcript }) => {
+            if (dictation.active) return;
             this._emptyCount = 0;
             ui.showTranscript(transcript, false);
-            await this._processUserInput(transcript, 'voice');
+            const extra = this._backchannelText ? { backchannel: this._backchannelText } : {};
+            this._backchannelText = '';
+            await this._processUserInput(transcript, 'voice', extra);
         });
 
         speechManager.on('empty', async ({ reason } = {}) => {
+            if (dictation.active) return;
+            backchannel.stop();
+            this._backchannelText = '';
             this._emptyCount++;
             this._retryCount++;
             if (reason === 'user_cancel') {
@@ -92,6 +107,7 @@ class App {
         });
 
         speechManager.on('listeningAborted', ({ reason } = {}) => {
+            if (dictation.active) return;
             if (reason === 'max_wait_for_speech' && SHOW_HELPER_TEXT) {
                 ui.setStatus(T('I paused listening so the microphone would not stay open too long. Tap the mic or type below when ready.'));
             }
@@ -125,11 +141,14 @@ class App {
 
         speechManager.on('error', ({ type, message }) => {
             console.error('Speech error:', type, message);
+            if (dictation.active) return;
             if (type !== 'no-speech' && type !== 'aborted') {
                 ui.setStatus(T(message || "I had a little trouble with the microphone. You can try again or type your answer."));
             }
             turnManager.reset();
         });
+
+        dictation.bind();
     }
 
     _setupUIEvents() {
@@ -188,7 +207,16 @@ class App {
 
         const reviseDraftBtn = document.getElementById('reviseDraftBtn');
         if (reviseDraftBtn) reviseDraftBtn.addEventListener('click', () => this.reviseDraft());
-        document.querySelectorAll('.revision-preset').forEach((button) => {
+        // "Other": the patient says the change; it fills the box and updates the preview.
+        const speakChangeBtn = document.getElementById('speakChangeBtn');
+        if (speakChangeBtn) speakChangeBtn.addEventListener('click', () => {
+            readAloud.stop();
+            dictation.toggle(speakChangeBtn, (text) => {
+                document.getElementById('revisionInstruction').value = text;
+                this.reviseDraft();
+            });
+        });
+        document.querySelectorAll('.revision-preset[data-instruction]').forEach((button) => {
             button.addEventListener('click', () => this.reviseDraft(button.dataset.instruction));
         });
 
@@ -270,6 +298,7 @@ class App {
             this._lastSpokenText = data.prompt;
             speechManager.setExpectedAnswer(data.expected_answer_kind);
             this._startupReady = true;
+            backchannel.preload();
             ui.updateProgress(data.progress);
             ui.clearMessage();
             ui.setStatus('');
@@ -588,6 +617,8 @@ class App {
             ui.clearMessage();
 
             const data = await conversationAPI.sendMessage(text, this._buildTurnMetadata(inputModality, metadataExtra));
+            backchannel.stop();
+            const speakOptions = { afterFiller: Boolean(metadataExtra.backchannel) };
             this._lastSpokenText = data.prompt;
             speechManager.setExpectedAnswer(data.expected_answer_kind);
             ui.updateProgress(data.progress);
@@ -602,13 +633,14 @@ class App {
 
             if (data.phase === 'PHOTOS') {
                 this.conversationActive = false;
-                await speechManager.speak(data.prompt);
+                await speechManager.speak(data.prompt, speakOptions);
                 this.startPhotoFlow();
                 return;
             }
 
-            await speechManager.speak(data.prompt);
+            await speechManager.speak(data.prompt, speakOptions);
         } catch (err) {
+            backchannel.stop();
             ui.setStatus(T('Failed to send. Please try again.'));
             console.error(err);
             ui.showIdle();

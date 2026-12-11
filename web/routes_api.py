@@ -38,6 +38,7 @@ def _turn_meta(data: dict) -> dict:
         'skip_requested': data.get('skip_requested', False),
         'tts_duration_ms': data.get('tts_duration_ms'),
         'events': data.get('events', []),
+        'backchannel': str(data.get('backchannel') or '')[:60],
     }
 
 

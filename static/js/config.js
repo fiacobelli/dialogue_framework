@@ -16,6 +16,19 @@ const SHORT_ANSWER_KINDS = ['name', 'readiness'];
 const SHORT_ANSWER_GRACE_MS = 0;
 const TURN_MAX_WAIT_FOR_SPEECH_MS = 65000;
 
+// Neutral phrases LUDI says while preparing a reply (see Backchannel.js). "first" plays as soon as the
+// answer is sent; "second" only if the reply is still not ready when the first ends.
+const BACKCHANNELS = {
+    en: {
+        first: ['Okay.', 'I see.', 'Okay, I see.', 'Mm, I understand.', 'Right.'],
+        second: ['Let me think about that.', 'Give me just a moment.', 'Hmm, one moment.'],
+    },
+    es: {
+        first: ['Ya veo.', 'Entiendo.', 'De acuerdo.', 'Mm, comprendo.', 'Bien.'],
+        second: ['Déjeme pensarlo.', 'Un momento, por favor.', 'Mm, un momentito.'],
+    },
+};
+
 // Language config for speech recognition
 const LANG_CONFIG = {
     'en': { recognition: 'en-US', voicePrefix: 'en' },

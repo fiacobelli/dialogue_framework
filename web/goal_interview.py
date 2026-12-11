@@ -23,6 +23,7 @@ from strings import MSG, BELSTR
 from .config import LANGUAGE_NAMES
 from .i18n import tr
 from .interview_flow_config import (
+    BACKCHANNEL_DIRECTIVE,
     FINAL_PHOTOS_PROMPT,
     PROGRESS_CUES,
     FOLLOWUP_EXAMPLES,
@@ -344,7 +345,9 @@ def emit(msg, info_state, state, previous_state, answered_turn, task_type, decis
 
     if store_user:
         history.append({'role': 'user', 'content': user_input})
-    history.append({'role': 'assistant', 'content': reply})
+    # Keep any phrase LUDI said while thinking, so the history matches what the patient heard.
+    spoken_first = ((msg.get('turn_meta') or {}).get('backchannel') or '').strip()
+    history.append({'role': 'assistant', 'content': f"{spoken_first} {reply}".strip()})
     info_state.user.update('conversation_history', history)
     info_state.user.update('interview_state', state)
     info_state.user.update('interview_phase', state.get('phase'))
@@ -442,6 +445,8 @@ def run_turn(msg: dict, info_state, llm, system_prompt: str) -> None:
             instruction_for(state, awaiting, step, can_probe=can_probe, lang=language), offer_followup=can_probe)
         if language != 'en':
             prompt += f"\n\nIMPORTANT: Respond entirely in {LANGUAGE_NAMES.get(language, 'English')}."
+        if turn_meta.get('backchannel'):
+            prompt += '\n\n' + BACKCHANNEL_DIRECTIVE.format(phrase=turn_meta['backchannel'])
         llm_history = history + ([{'role': 'user', 'content': user_input}] if store_user else [])
         t0 = time.perf_counter()
         raw = llm.generate(llm_history, prompt, json_mode=True)
