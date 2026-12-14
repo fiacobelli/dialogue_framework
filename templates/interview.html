@@ -47,7 +47,8 @@
         // SitePal portal is ready to accept loadSceneByID (the avatar loads when one is picked).
         function vh_portalReady() {
             window.sitePalPortalReady = true;
-            if (typeof avatarPicker !== 'undefined') avatarPicker.onPortalReady();
+            // Until AvatarPicker.js has loaded, this name is only the page element with the same id.
+            if (typeof avatarPicker?.onPortalReady === 'function') avatarPicker.onPortalReady();
         }
 
         function vh_sceneLoaded() {
@@ -57,6 +58,8 @@
             if (typeof followCursor === 'function') followCursor(0);
             if (typeof recenter === 'function') recenter();
             window.sitePalReady = true;
+            // Load LUDI's first words in the chosen voice now, so they play right after Start.
+            if (window.AVATAR_ID) preloadFillerText({{ greeting | tojson }});
             document.dispatchEvent(new Event('sitePalReady'));
         }
 

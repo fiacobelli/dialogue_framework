@@ -523,6 +523,17 @@ class InterviewGoal(Goal):
         return msg
 
 
+def greeting(lang: str = 'en', avatar_name: str = 'Assistant') -> str:
+    """LUDI's first words. The page also renders this text so the voice can load before Start."""
+    return tr(
+        "Hi there, I'm {avatar_name}. "
+        "I'm here to help you create materials to find a living donor, by learning your story in your own words. "
+        "You can skip anything or correct me at any point. "
+        "What is your name?",
+        lang, avatar_name=avatar_name,
+    )
+
+
 class InterviewGoalManager:
     def __init__(self, llm_provider, system_prompt: str):
         self.goal = InterviewGoal(llm_provider, system_prompt)
@@ -552,13 +563,7 @@ class InterviewGoalManager:
                 lang, avatar_name=avatar_name,
             )
         else:
-            opening = tr(
-                "Hi there, I'm {avatar_name}. "
-                "I'm here to help you create materials to find a living donor, by learning your story in your own words. "
-                "You can skip anything or correct me at any point. "
-                "What is your name?",
-                lang, avatar_name=avatar_name,
-            )
+            opening = greeting(lang, avatar_name)
 
         state['current_outgoing_turn'] = {
             'outgoing_turn_id': str(uuid.uuid4()),

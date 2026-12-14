@@ -7,6 +7,7 @@ from flask import Flask
 from web import routes_transcribe
 from web.i18n import tr
 from web.interview_flow_config import INTERVIEW_STEPS
+from web.routes_api import _wait_phrase
 
 
 class TranscriptionUploadTests(unittest.TestCase):
@@ -15,13 +16,15 @@ class TranscriptionUploadTests(unittest.TestCase):
         app.register_blueprint(routes_transcribe.transcribe_bp)
         self.client = app.test_client()
 
-    def _post_audio(self, size, text='transcribed answer'):
+    def _post_audio(self, size, text='transcribed answer', awaiting='main_answer'):
+        info_state = Mock()
+        info_state.user.query.return_value = {'awaiting': awaiting}
         response = Mock()
         response.json.return_value = {'text': text}
         with (
             patch.object(routes_transcribe, 'GROQ_API_KEY', 'test-key'),
             patch.object(routes_transcribe, 'ensure_session', return_value=True),
-            patch.object(routes_transcribe, 'get_session', return_value={'info_state': object()}),
+            patch.object(routes_transcribe, 'get_session', return_value={'info_state': info_state}),
             patch.object(routes_transcribe, 'is_patient_authorized', return_value=True),
             patch.object(routes_transcribe.http_requests, 'post', return_value=response) as groq_post,
         ):
@@ -52,6 +55,19 @@ class TranscriptionUploadTests(unittest.TestCase):
             with self.subTest(text=text):
                 result, _post = self._post_audio(10, text)
                 self.assertEqual(result.get_json()['skip_phrase'], skip)
+
+    def test_no_to_a_follow_up_gets_no_phrase(self):
+        result, _post = self._post_audio(10, 'No.', awaiting='followup_answer')
+        self.assertTrue(result.get_json()['skip_phrase'])
+
+    def test_follow_up_phrases_are_translated_and_follow_the_count(self):
+        for step in INTERVIEW_STEPS:
+            self.assertEqual(bool(step.get('followup_phrases')), step['allow_follow_up'])
+            for count, phrase in enumerate(step.get('followup_phrases', ()), start=1):
+                state = {'awaiting': 'followup_answer', 'followup_count': count}
+                self.assertEqual(_wait_phrase(state, step, {}), phrase)
+                self.assertNotEqual(tr(phrase, 'es'), phrase)
+        self.assertEqual(_wait_phrase({'awaiting': 'main_answer'}, INTERVIEW_STEPS[0], {'type': 'safety_response'}), '')
 
     def test_every_main_question_has_a_translated_wait_phrase(self):
         for step in INTERVIEW_STEPS:

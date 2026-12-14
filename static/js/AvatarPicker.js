@@ -17,6 +17,7 @@ const avatarPicker = {
         this.startBtn = document.getElementById('startBtn');
         this._renderCards();
         this._bindLanguageLinks();
+        speechManager.preloadVADRuntime();
 
         this.input.addEventListener('input', () => {
             this.hint.textContent = this.input.value && !this._validId(this.input.value)

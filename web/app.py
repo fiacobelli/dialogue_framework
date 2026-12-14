@@ -16,6 +16,7 @@ from .config import (
     DEFAULT_AVATAR_ID,
     avatar_profile_for,
 )
+from .goal_interview import greeting
 from .i18n import supported_lang, template_context, translator
 from .routes_api import api_bp
 from .routes_admin import admin_bp
@@ -58,6 +59,7 @@ def index():
         avatar_scene_id=AVATAR_PROFILES[avatar_id if avatar_profile else DEFAULT_AVATAR_ID]['scene_id'],
         avatar_id=avatar_id if avatar_profile else None,
         avatar_profile=avatar_profile,
+        greeting=greeting(lang, avatar_profile_for(avatar_id, lang)['name']),
     )
 
 

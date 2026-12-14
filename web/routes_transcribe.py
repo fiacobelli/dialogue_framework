@@ -53,9 +53,10 @@ def transcribe_audio():
         )
         resp.raise_for_status()
         transcript = resp.json().get('text', '').strip()
+        awaiting = (session['info_state'].user.query('interview_state') or {}).get('awaiting')
         # LUDI's wait phrase only fits a real answer (see wait_phrase in interview_flow_config.py).
         skip_phrase = (_crisis_detected(transcript) or is_repeat_request(transcript)
-                       or is_decline_answer(transcript))
+                       or is_decline_answer(transcript, awaiting))
         return jsonify({'transcript': transcript, 'skip_phrase': skip_phrase})
     except Exception as exc:
         logger.warning('transcribe_error session_id=%s error=%s', session_id, exc)

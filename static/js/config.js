@@ -7,6 +7,7 @@ const SHOW_HELPER_TEXT = URL_OPTIONS.get('text') === '1';
 // These waits only start after the patient has spoken; before that, LUDI keeps listening.
 const VAD_REDEMPTION_FRAMES = 10;   // ~96 ms per frame: about 1 second of silence ends a speech segment
 const VAD_TAIL_MS = 960;
+const VAD_RUNTIME_FILE = 'ort-wasm-simd.wasm';
 const TURN_IDLE_PROMPT_MS = 8000;
 const TURN_POST_SPEECH_PROMPT_MS = 2500;
 // Total silence before an open answer is sent = LATENCY_SECONDS (VAD tail + this grace).
@@ -15,6 +16,10 @@ const TURN_POST_SPEECH_GRACE_MS = Math.max(0, LATENCY_SECONDS * 1000 - VAD_TAIL_
 const SHORT_ANSWER_KINDS = ['name', 'readiness'];
 const SHORT_ANSWER_GRACE_MS = 0;
 const TURN_MAX_WAIT_FOR_SPEECH_MS = 65000;
+
+// Said when a wait phrase has ended and the reply is still not ready after this much more silence.
+const HOLD_PHRASES = ["I'm just thinking about what you told me.", "Thank you for your patience. I'm almost ready."];
+const HOLD_DELAY_MS = 800;
 
 // LUDI's first sentence is sent to the avatar on its own when it is at least this long: it loads about
 // 1-2 s faster than the whole reply, and the rest loads while it plays.

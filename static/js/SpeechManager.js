@@ -44,6 +44,7 @@ class SpeechManager {
 
         this._vad = null;
         this._vadReady = false;
+        this._vadLoading = false;
         this._micStream = null;
 
         this._audioChunks = [];
@@ -255,7 +256,30 @@ class SpeechManager {
         }
     }
 
+    /**
+     * Download the voice-detection runtime (10 MB) while the patient is still choosing an avatar. The
+     * page keeps it, because browsers do not reliably cache a file this big.
+     */
+    preloadVADRuntime() {
+        this._vadRuntimeUrl = fetch(appUrl(`/static/js/vad/${VAD_RUNTIME_FILE}`))
+            .then((resp) => {
+                if (!resp.ok) throw new Error(`vad runtime ${resp.status}`);
+                return resp.arrayBuffer();
+            })
+            .then(bytes => URL.createObjectURL(new Blob([bytes], { type: 'application/wasm' })))
+            .catch(() => null); // the library downloads it itself
+    }
+
     async initVAD(preflightStream = null) {
+        this._vadLoading = true;
+        try {
+            await this._loadVAD(preflightStream);
+        } finally {
+            this._vadLoading = false;
+        }
+    }
+
+    async _loadVAD(preflightStream) {
         if (this._vadReady && this._vad) return;
         if (!window.vad || !window.vad.MicVAD) {
             console.warn('[SpeechManager] VAD library not loaded');
@@ -278,10 +302,11 @@ class SpeechManager {
         try {
             this._log('vad:init:start', { has_preflight_stream: Boolean(preflightStream) });
             const vadAssetPath = typeof appUrl === 'function' ? appUrl('/static/js/vad/') : '/static/js/vad/';
+            const runtimeUrl = await this._vadRuntimeUrl;
             let restoreGetUserMedia = null;
             const options = {
                 baseAssetPath: vadAssetPath,
-                onnxWASMBasePath: vadAssetPath,
+                onnxWASMBasePath: runtimeUrl ? { [VAD_RUNTIME_FILE]: runtimeUrl } : vadAssetPath,
                 model: 'legacy',
                 redemptionFrames: VAD_REDEMPTION_FRAMES,
                 onSpeechStart: () => this._onVADSpeechStart(),
@@ -515,11 +540,12 @@ class SpeechManager {
     }
 
     startListening() {
+        if (!this.turnManager.canUserSpeak()) return false;
+        if (this._vadLoading) return false; // App listens as soon as it has loaded
         if (!this._vadReady) {
             this._emit('error', { type: 'vad_unavailable', message: 'Voice detection unavailable on this device.' });
             return false;
         }
-        if (!this.turnManager.canUserSpeak()) return false;
 
         const isSecure = window.isSecureContext || ['localhost', '127.0.0.1'].includes(window.location.hostname);
         if (!isSecure) {

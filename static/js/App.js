@@ -275,6 +275,9 @@ class App {
             const avatarId = window.AVATAR_ID || urlParams.get('avatar') || 'black_female';
             const participantCode = sessionStorage.getItem('participantCode');
             const startupTimeoutMs = 25000;
+            // Ask for the microphone while the session loads; beginInterview waits for the answer.
+            this._micCheckStartedAt = Math.round(performance.now());
+            this._micCheck = speechManager.preflightMicrophone();
             const [data] = await Promise.all([
                 conversationAPI.startSession(window.APP_LANG, avatarId, participantCode, startupTimeoutMs),
                 this._waitForSitePal()
@@ -345,14 +348,14 @@ class App {
         ui.showMicPreflight('checking', T('Checking microphone...'), T('Please allow microphone access if your browser asks.'));
 
         try {
-            await this._recordClientEvents([{ type: 'mic_preflight_started', ts: Math.round(performance.now()) }]);
-            const preflight = await speechManager.preflightMicrophone();
+            const startedAt = this._micCheck ? this._micCheckStartedAt : Math.round(performance.now());
+            const preflight = await (this._micCheck || speechManager.preflightMicrophone());
+            this._micCheck = null; // a retry checks again
             console.info('[microsite] mic preflight result', preflight.metadata);
-            await this._recordClientEvents([{
-                type: 'mic_preflight_result',
-                ts: Math.round(performance.now()),
-                metadata: preflight.metadata
-            }]);
+            this._recordClientEvents([
+                { type: 'mic_preflight_started', ts: startedAt },
+                { type: 'mic_preflight_result', ts: Math.round(performance.now()), metadata: preflight.metadata }
+            ]);
 
             if (!preflight.ok) {
                 throw this._microphonePreflightError(preflight.metadata);
@@ -364,13 +367,16 @@ class App {
                 track_state: preflight.metadata?.active_track_state,
                 audioinput_count: preflight.metadata?.audioinput_count,
             });
-            await speechManager.initVAD(preflight.stream);
+            // Voice detection can take seconds to load, so it gets ready while LUDI is greeting.
+            speechManager.initVAD(preflight.stream).then(() => this._listenIfWaiting());
             this.conversationActive = true;
             this._paused = false;
             ui.showConversation();
             document.getElementById('restartRow').style.display = 'block';
             ui.setStatus('');
-            await speechManager.speak(this._lastSpokenText);
+            const greeting = speechManager.speak(this._lastSpokenText);
+            backchannel.preloadHolds();
+            await greeting;
         } catch (err) {
             console.error('Failed to begin interview:', err, {
                 userMessage: err?.userMessage,
@@ -387,6 +393,11 @@ class App {
             );
             ui.setStatus('');
         }
+    }
+
+    /** Voice detection is ready: if LUDI has already finished talking, start listening now. */
+    _listenIfWaiting() {
+        if (this.conversationActive && !this._paused && !this._agentPaused) speechManager.startListening();
     }
 
     async _recordClientEvents(events) {
@@ -598,7 +609,8 @@ class App {
             this._lastSpokenText = '';
             ui.clearMessage();
 
-            const data = await conversationAPI.sendMessage(text, this._buildTurnMetadata(inputModality, metadataExtra));
+            const data = await conversationAPI.sendMessage(text, this._buildTurnMetadata(inputModality, metadataExtra))
+                .finally(() => backchannel.stop());
             this._lastSpokenText = data.prompt;
             speechManager.setExpectedAnswer(data.expected_answer_kind);
             backchannel.set(data.wait_phrase);
@@ -967,6 +979,7 @@ class App {
         else if (state === TurnState.PROCESSING) this._restartResumeMode = 'pending';
         else this._restartResumeMode = 'listen';
         this._paused = true;
+        backchannel.stop();
         speechManager.pauseListening();
         if (state === TurnState.SYSTEM_SPEAKING) speechManager.stopSpeaking();
         document.getElementById('restartDialog')?.showModal();

@@ -61,6 +61,18 @@ def _sufficiency_meta(task: dict) -> tuple[str | None, dict | None]:
     return None, None
 
 
+def _wait_phrase(state: dict, step: dict, task: dict) -> str:
+    """What LUDI says right after the answer to the question just asked ('' for nothing)."""
+    if task.get('type') == 'safety_response':
+        return ''
+    if state.get('awaiting') == 'main_answer':
+        return step.get('wait_phrase', '')
+    if state.get('awaiting') == 'followup_answer':
+        phrases = step.get('followup_phrases') or ('',)
+        return phrases[(int(state.get('followup_count') or 1) - 1) % len(phrases)]
+    return ''
+
+
 def _git_commit() -> str | None:
     try:
         result = subprocess.run(
@@ -336,10 +348,7 @@ def chat():
 
     persist_session_state(session_id, s)
 
-    # Only main questions get a wait phrase; follow-ups and the crisis message do not.
-    wait_phrase = ''
-    if state.get('awaiting') == 'main_answer' and task.get('type') != 'safety_response':
-        wait_phrase = tr(step.get('wait_phrase', ''), info_state.user.query('language'))
+    wait_phrase = tr(_wait_phrase(state, step, task), info_state.user.query('language'))
 
     return jsonify({
         'prompt': prompt,
