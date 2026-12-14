@@ -2,6 +2,11 @@
 const URL_OPTIONS = new URLSearchParams(window.location.search);
 const LATENCY_SECONDS = Math.min(10, Math.max(1, parseFloat(URL_OPTIONS.get('latency')) || 3));
 const SHOW_HELPER_TEXT = URL_OPTIONS.get('text') === '1';
+// Show the settings in use in the address bar, so they are easy to see and change.
+URL_OPTIONS.set('lang', window.APP_LANG);
+URL_OPTIONS.set('latency', LATENCY_SECONDS);
+URL_OPTIONS.set('text', SHOW_HELPER_TEXT ? '1' : '0');
+window.history.replaceState(null, '', `?${URL_OPTIONS}`);
 
 // Turn-finalization thresholds for automatic, low-burden patient speech input.
 // These waits only start after the patient has spoken; before that, LUDI keeps listening.
