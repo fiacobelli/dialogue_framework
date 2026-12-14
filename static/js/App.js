@@ -795,26 +795,6 @@ class App {
         }
     }
 
-    async autoGenerate() {
-        if (this.generationInProgress) return;
-        this.generationInProgress = true;
-        ui.showGenerating();
-
-        try {
-            await this.savePhotoMetadata();
-            const data = await conversationAPI.generateMicrosite('');
-            ui.showDraftReview(data);
-            ui.setStatus(T('Review the private preview, then approve it when it looks right.'));
-            this._lastSpokenText = T('I prepared a preview of your page, {name}. Please review it, then choose Finish to get your link.', { name: data.name });
-        } catch (err) {
-            console.error('Auto-generation failed:', err);
-            ui.showGenerateSection();
-            ui.setStatus(this._generationErrorMessage(err));
-        } finally {
-            this.generationInProgress = false;
-        }
-    }
-
     async continueWithPartialPhotos() {
         const status = await conversationAPI.getPhotoStatus();
         const count = status.photo_count || 0;

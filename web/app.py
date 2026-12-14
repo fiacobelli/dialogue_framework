@@ -3,7 +3,6 @@
 from flask import Flask, Response, render_template, send_from_directory, request, abort, url_for, redirect
 from decouple import config
 import os
-from urllib.parse import quote
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import (
@@ -156,14 +155,11 @@ def dev_microsite_preview():
         'microsite.html',
         name=name,
         content=content,
-        photos=[item['url'] for item in photo_items],
-        photo_items=photo_items,
         url=url,
         campaign=campaign,
         meta_title=f'{name} Needs a Kidney | Can You Help?',
         meta_description=content['short_intro'],
         meta_image=hero.get('url') or (photo_items[0]['url'] if photo_items else ''),
-        share_text=f"Please read and share {name}'s kidney donor story: {url}",
     )
 
 

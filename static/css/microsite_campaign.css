@@ -1,7 +1,6 @@
-/* Donor microsite — campaign components. Consumes microsite_tokens.css.
-   NOTE: per the plan, a fuller tokens/base/hero/components/responsive split lands in a
-   later cleanup; Phase A keeps tokens + this file to keep iteration reviewable. */
-
+/* Donor page frame: page basics, preview banner, top bar, donor support cards and footer.
+   The story sections are in donor_page.css. */
+body.campaign-page { margin: 0; background: var(--c-paper); }
 .donor-campaign {
     background: var(--c-white);
     color: var(--c-ink);
@@ -9,327 +8,102 @@
     line-height: 1.6;
     overflow-x: hidden;
 }
-body.campaign-page { margin: 0; background: var(--c-paper); }
 .donor-campaign * { box-sizing: border-box; }
 .donor-campaign a { color: inherit; }
 
 .skip-link {
     position: absolute; left: 18px; top: -80px; z-index: 30;
-    background: var(--c-white); color: var(--c-ocean-700);
+    background: var(--c-white); color: var(--c-ink);
     border-radius: var(--radius-pill); padding: 12px 16px;
     font: 800 18px/1 var(--font-body); text-decoration: none;
 }
 .skip-link:focus { top: 18px; }
 
 .campaign-shell { margin: 0 auto; max-width: var(--shell); padding: 0 28px; }
+.campaign-mini-label {
+    display: block;
+    font: 800 16px/1.2 var(--font-body);
+    letter-spacing: 0.13em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+}
 
-/* Preview banner ------------------------------------------------------------ */
+/* Preview banner (patient's review screen only) ------------------------------ */
 .campaign-preview-banner {
-    background: var(--c-ocean-900); color: var(--c-white);
+    background: var(--c-ink); color: var(--c-white);
     font: 700 18px/1.4 var(--font-body); letter-spacing: 0.02em;
     text-align: center; padding: 10px 16px;
     display: flex; gap: 9px; align-items: center; justify-content: center;
 }
-.campaign-preview-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c-coral-500); }
+.campaign-preview-dot { width: 9px; height: 9px; border-radius: 50%; background: #E0552E; }
 
-/* Buttons ------------------------------------------------------------------- */
-.campaign-btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-height: 48px; padding: 13px 22px; border: 2px solid transparent;
-    border-radius: var(--radius-pill); font: 700 19px/1 var(--font-body);
-    text-decoration: none; cursor: pointer; transition: background var(--motion), color var(--motion), transform var(--motion), border-color var(--motion);
-}
-.campaign-btn.primary { background: var(--c-coral-600); color: var(--c-white); }
-.campaign-btn.primary:hover { background: var(--c-coral-700); transform: translateY(-1px); }
-.campaign-btn.ghost { background: transparent; border-color: var(--c-ocean-300); color: var(--c-ocean-700); }
-.campaign-btn.ghost:hover { background: var(--c-ocean-700); border-color: var(--c-ocean-700); color: var(--c-white); }
-.campaign-btn:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
-
-/* NKR-inspired top action bar ---------------------------------------------- */
-.campaign-topbar {
-    background: #CFE6FA;
-    border-bottom: 2px solid rgba(38, 91, 138, 0.15);
-}
+/* Top bar -------------------------------------------------------------------- */
+.campaign-topbar { background: #CFE6FA; border-bottom: 2px solid rgba(38, 91, 138, 0.15); }
 .campaign-topbar-inner {
     display: flex; align-items: center; justify-content: space-between;
     gap: 22px; min-height: 78px; padding-top: 12px; padding-bottom: 12px;
 }
 .campaign-brand { min-width: 0; flex: none; }
-.campaign-brand span, .campaign-mini-label {
-    display: block; color: var(--c-coral-600); font: 800 16px/1.2 var(--font-body);
-    letter-spacing: 0.13em; text-transform: uppercase; margin-bottom: 4px;
-}
 .campaign-brand strong { color: #293746; font: 800 clamp(26px, 3vw, 36px)/1.05 var(--font-body); display: block; letter-spacing: -0.02em; }
 .campaign-topbar-actions { align-items: center; display: flex; gap: 10px; margin-left: auto; }
-.campaign-topbar-actions > span { color: #29455F; font: 700 19px/1.2 var(--font-body); max-width: 150px; text-align: right; }
+.campaign-topbar-actions > span { color: #29455F; font: 700 19px/1.2 var(--font-body); text-align: right; }
 .campaign-share-icon {
     align-items: center;
     background: var(--c-white);
     border: 1px solid rgba(41, 69, 95, 0.18);
     border-radius: 2px;
-    color: #2D73B9;
     display: inline-flex;
-    font: 900 18px/1 var(--font-body);
+    flex: none;
     height: 44px;
     justify-content: center;
     min-width: 48px;
     padding: 0 12px;
-    text-decoration: none;
 }
-.campaign-share-icon .brand-icon { height: 24px; width: 24px; }
-.campaign-share-icon .brand-facebook { color: #0866FF; }
-.campaign-share-icon .brand-whatsapp { color: #25D366; }
-.campaign-share-actions .brand-icon { height: 22px; margin-right: 8px; vertical-align: -5px; width: 22px; }
 .campaign-share-icon:hover { background: #F4FAFF; border-color: rgba(45, 115, 185, 0.32); }
-.campaign-topbar .campaign-btn.primary { background: #2D7DD2; min-width: 210px; }
-
-/* Story sections ------------------------------------------------------------ */
-.campaign-section { padding: clamp(44px, 7vw, 84px) 0; background: var(--c-paper); }
-.campaign-section h2,
-.campaign-story-card h2,
-.campaign-help-card h2 {
-    margin: 0 0 16px;
-    color: var(--c-ink);
-    font: 600 clamp(30px, 4vw, 48px)/1.06 var(--font-display);
-    letter-spacing: -0.01em;
-}
-.campaign-section p,
-.campaign-story-card p,
-.campaign-help-card p {
-    margin: 0 0 16px;
-    color: var(--c-ink-2);
-    font-size: clamp(20px, 1.6vw, 22px);
-    line-height: 1.65;
-}
-.campaign-section p:last-child,
-.campaign-story-card p:last-child,
-.campaign-help-card p:last-child { margin-bottom: 0; }
-
-/* Profile intro ------------------------------------------------------------- */
-.campaign-profile {
-    background:
-        radial-gradient(ellipse at 15% 46%, rgba(255, 255, 255, 0.96) 0 19%, transparent 46%),
-        radial-gradient(ellipse at 78% 16%, rgba(255, 255, 255, 0.88) 0 16%, transparent 40%),
-        linear-gradient(135deg, #D1ECFF 0%, #F5FBFF 52%, #E5F5FF 100%);
-    overflow: hidden;
-    padding: clamp(28px, 4vw, 52px) 0;
-    position: relative;
-}
-.campaign-profile::before {
-    background:
-        linear-gradient(115deg, rgba(45, 125, 210, 0.13), transparent 44%),
-        radial-gradient(circle at 65% 64%, rgba(255, 255, 255, 0.72), transparent 36%);
-    bottom: 0;
-    content: "";
-    left: 0;
-    pointer-events: none;
-    position: absolute;
-    right: 0;
-    top: 0;
-}
-.campaign-profile > .campaign-shell {
-    position: relative;
-    z-index: 1;
-}
-.campaign-profile-grid {
+.campaign-share-icon .brand-icon { height: 24px; width: 24px; }
+.campaign-share-icon .campaign-impact-icon { color: var(--c-link); height: 26px; margin: 0; width: 26px; }
+.donor-campaign .brand-facebook { color: #0866FF; }
+.donor-campaign .brand-whatsapp { color: #25D366; }
+.donor-campaign .campaign-btn {
     align-items: center;
-    display: grid;
-    gap: clamp(32px, 6vw, 86px);
-    grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
-}
-.campaign-profile-photo {
-    aspect-ratio: 1 / 1;
-    background: var(--c-white);
-    border: 4px solid rgba(255, 255, 255, 0.92);
-    border-radius: 14px;
-    box-shadow: 0 18px 44px rgba(37, 73, 104, 0.18);
-    margin: 0;
-    overflow: hidden;
-}
-.campaign-profile-photo img { display: block; height: 100%; object-fit: cover; width: 100%; }
-.campaign-profile-copy { max-width: 660px; }
-.campaign-profile-copy h1 {
-    color: #375B7A;
-    font: 700 clamp(28px, 4vw, 46px)/1.18 var(--font-display);
-    margin: 0 0 18px;
-}
-.campaign-profile-copy p { color: #526D86; font-size: clamp(20px, 2vw, 22px); line-height: 1.55; }
-.campaign-profile-lead { font-style: italic; font-weight: 600; }
-
-/* Compact campaign body: story + early help card --------------------------- */
-.campaign-story-band {
-    background:
-        radial-gradient(ellipse at 9% 22%, rgba(255, 255, 255, 0.6) 0 15%, transparent 38%),
-        radial-gradient(ellipse at 88% 72%, rgba(255, 255, 255, 0.58) 0 18%, transparent 42%),
-        linear-gradient(180deg, #DDF2DC 0%, #EEF9EC 56%, #F7F3EC 100%);
-    overflow: hidden;
-    padding: clamp(42px, 6vw, 74px) 0 clamp(30px, 5vw, 58px);
-    position: relative;
-}
-.campaign-story-band::before {
-    background:
-        linear-gradient(90deg, rgba(25, 149, 108, 0.13), rgba(45, 125, 210, 0.08)),
-        radial-gradient(circle at 0 50%, rgba(255, 255, 255, 0.7), transparent 32%);
-    border-radius: 999px;
-    content: "";
-    height: 260px;
-    left: 50%;
-    pointer-events: none;
-    position: absolute;
-    top: 210px;
-    transform: translateX(-50%) rotate(-5deg);
-    width: min(1180px, 92vw);
-}
-.campaign-story-band > .campaign-shell {
-    position: relative;
-    z-index: 1;
-}
-.campaign-story-grid {
-    align-items: start;
-    display: grid;
-    gap: clamp(28px, 4vw, 56px);
-    grid-template-columns: minmax(0, 0.95fr) minmax(440px, 0.7fr);
-}
-.campaign-story-stack { display: block; max-width: 660px; }
-.campaign-help-card { padding: clamp(24px, 4vw, 40px); }
-.campaign-story-card--lead {
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-    padding: 0;
-}
-.campaign-story-card {
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-    padding: 0;
-    padding-left: 0;
-    padding-right: 0;
-}
-.campaign-story-card h3 {
-    color: #244762;
-    font: 800 clamp(22px, 3vw, 30px)/1.15 var(--font-body);
-    margin: 30px 0 12px;
-}
-.campaign-inline-quote {
-    border-left: 4px solid #2D7DD2;
-    color: #375B7A;
-    font: 700 clamp(18px, 2.2vw, 24px)/1.35 var(--font-display);
-    margin: 26px 0 0;
-    padding-left: 18px;
-}
-.campaign-daily-impact {
-    border-left: 4px solid #D35A34;
-    margin: 24px 0 0;
-    padding: 4px 0 4px 18px;
-}
-.campaign-daily-impact .campaign-mini-label { color: #D35A34; margin-bottom: 8px; }
-.campaign-help-card {
-    position: sticky;
-    top: 96px;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.93)),
-        radial-gradient(circle at 86% 16%, rgba(45, 125, 210, 0.18), transparent 40%);
-    border: 1px solid rgba(60, 116, 83, 0.12);
-    border-radius: 22px;
-    box-shadow: 0 22px 50px rgba(37, 82, 65, 0.16);
-    max-width: 560px;
-    padding: clamp(30px, 4vw, 46px);
-}
-.campaign-help-card h2 { color: #2D73B9; font-family: var(--font-body); font-weight: 800; }
-.campaign-help-card .campaign-btn { background: #2D7DD2; width: 100%; margin: 8px 0 12px; }
-.campaign-help-note {
-    background: #EEF7FF;
-    border-left: 4px solid #2D7DD2;
-    border-radius: 12px;
-    color: #375B7A;
-    font-weight: 700;
-    padding: 14px 16px;
-}
-.campaign-help-link {
-    color: #2D73B9;
+    background: var(--c-blue);
+    border: 2px solid transparent;
+    border-radius: var(--radius-pill);
+    color: var(--c-white);
     display: inline-flex;
-    font-weight: 800;
+    font: 700 19px/1 var(--font-body);
+    justify-content: center;
+    min-height: 48px;
+    min-width: 210px;
+    padding: 13px 22px;
     text-decoration: none;
+    transition: transform var(--motion);
 }
-.campaign-help-link:hover { text-decoration: underline; }
+.donor-campaign .campaign-btn:hover { transform: translateY(-1px); }
+.donor-campaign .campaign-btn:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 3px; }
 
-/* Photo story + donor supports --------------------------------------------- */
-.campaign-story-photo {
-    border-radius: 16px;
-    box-shadow: 0 14px 32px rgba(37, 82, 65, 0.14);
-    margin: 18px 0 22px;
-    overflow: hidden;
-}
-.campaign-story-photo img {
-    aspect-ratio: 16 / 10;
-    display: block;
-    object-fit: cover;
-    object-position: center 28%;
-    width: 100%;
-}
-
-.campaign-impact {
-    background:
-        radial-gradient(ellipse at 20% 10%, rgba(45, 125, 210, 0.14), transparent 36%),
-        radial-gradient(ellipse at 82% 24%, rgba(25, 149, 108, 0.13), transparent 34%),
-        linear-gradient(180deg, #FFFFFF 0%, #F3F9FF 100%);
-    padding: clamp(48px, 7vw, 84px) 0;
-    text-align: center;
-}
+/* Donor support cards -------------------------------------------------------- */
+.campaign-impact { background: var(--c-white); padding: 52px 0; text-align: center; }
 .campaign-impact-eyebrow { color: #19956C; }
-.campaign-impact h2 { margin: 0 auto; max-width: 900px; color: var(--c-ocean-900); font: 800 clamp(26px, 4vw, 38px)/1.12 var(--font-body); }
+.campaign-impact h2 { margin: 0 auto; max-width: 900px; color: var(--c-ink); font: 800 clamp(26px, 4vw, 38px)/1.12 var(--font-body); }
 .campaign-impact-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 34px; }
-.campaign-impact-card:nth-child(odd) { background: #E8F3FF; }
+.campaign-impact-card {
+    background: #E8F3FF;
+    border: 1px solid rgba(45, 115, 185, 0.12);
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(37, 73, 104, 0.1);
+    padding: 28px 18px;
+    transition: transform var(--motion), box-shadow var(--motion);
+}
 .campaign-impact-card:nth-child(even) { background: #E2F2EA; }
-.campaign-impact-card { border: 1px solid rgba(45, 115, 185, 0.12); border-radius: 14px; box-shadow: 0 12px 30px rgba(37, 73, 104, 0.1); padding: 28px 18px; }
+.campaign-impact-card:hover { transform: translateY(-3px); box-shadow: 0 20px 50px rgba(28, 23, 18, 0.14); }
 .campaign-impact-icon { display: block; width: 42px; height: 42px; margin: 0 auto 14px; color: #2D73B9; }
 .campaign-impact-card:nth-child(even) .campaign-impact-icon { color: #19956C; }
 .campaign-impact-card strong { display: block; color: #244762; font: 800 20px/1.25 var(--font-body); margin-bottom: 8px; }
 .campaign-impact-card span { display: block; color: var(--c-muted); font-size: 18px; line-height: 1.55; }
 
-/* Help / share panel -------------------------------------------------------- */
-.campaign-help-panel {
-    background:
-        radial-gradient(ellipse at 50% 0, rgba(45, 125, 210, 0.14), transparent 44%),
-        linear-gradient(180deg, #FFFFFF 0%, #F3F9FF 100%);
-    color: var(--c-ink);
-    padding: clamp(36px, 6vw, 70px) 0;
-    text-align: center;
-}
-.campaign-help-intro { margin: 0 auto; max-width: 760px; }
-.campaign-help-panel h2 {
-    margin: 0 0 18px;
-    color: var(--c-ink);
-    font: 800 clamp(28px, 4vw, 46px)/1.05 var(--font-body);
-    letter-spacing: -0.015em;
-}
-.campaign-help-intro > p:not(.campaign-mini-label) { color: var(--c-muted); font-size: clamp(20px, 2vw, 22px); line-height: 1.55; margin-left: auto; margin-right: auto; max-width: var(--read); }
-.campaign-steps { list-style: none; margin: 42px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.campaign-step { display: flex; gap: 16px; align-items: flex-start; background: #F4F9FF; border: 1px solid rgba(45, 115, 185, 0.12); border-radius: 14px; padding: 22px; text-align: left; }
-.campaign-step-num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #2D7DD2; color: var(--c-white); display: grid; place-items: center; font: 800 20px/1 var(--font-body); }
-.campaign-step-body strong { display: block; color: #244762; font-size: 20px; margin-bottom: 6px; }
-.campaign-step-body span { display: block; color: var(--c-muted); font-size: 18px; line-height: 1.5; }
-.campaign-share-card {
-    align-items: center;
-    background:
-        linear-gradient(135deg, #FFFFFF 0%, #EDF7FF 100%);
-    color: var(--c-ocean-900);
-    border: 1px solid rgba(45, 115, 185, 0.12);
-    border-radius: 16px;
-    box-shadow: 0 20px 48px rgba(37, 73, 104, 0.13);
-    display: flex;
-    gap: 24px;
-    justify-content: space-between;
-    margin-top: 30px;
-    padding: clamp(22px, 4vw, 34px);
-}
-.campaign-share-card .campaign-mini-label { color: var(--c-coral-600); }
-.campaign-share-card h3 { margin: 0; font: 700 clamp(24px, 3vw, 34px)/1.05 var(--font-display); }
-.campaign-share-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
-
-/* Trust footer -------------------------------------------------------------- */
-.campaign-trust { background: #123D63; border-top: 0; padding: 30px 0; }
+/* Footer --------------------------------------------------------------------- */
+.campaign-trust { background: #123D63; padding: 30px 0; }
 .campaign-trust-grid { align-items: center; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) auto; }
 .campaign-trust p { margin: 0; max-width: 760px; color: rgba(255, 255, 255, 0.82); font-size: 18px; }
 .campaign-trust-links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
@@ -342,57 +116,37 @@ body.campaign-page { margin: 0; background: var(--c-paper); }
     padding: 10px 14px;
     text-decoration: none;
 }
-
-/* Motion + micro-interactions. Content stays visible by default for full-page screenshots and no-JS. */
-.js-reveal .reveal { opacity: 1; transform: none; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.js-reveal .reveal.is-in { opacity: 1; transform: none; }
-.js-reveal .campaign-impact-card:nth-child(2),
-.js-reveal .campaign-step:nth-child(2) { transition-delay: 80ms; }
-.js-reveal .campaign-impact-card:nth-child(3),
-.js-reveal .campaign-step:nth-child(3) { transition-delay: 150ms; }
-.js-reveal .campaign-impact-card:nth-child(4) { transition-delay: 220ms; }
-.campaign-impact-card { transition: transform var(--motion), box-shadow var(--motion); }
-.campaign-impact-card:hover, .campaign-step:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
-.campaign-step { transition: transform var(--motion), box-shadow var(--motion), border-color var(--motion); }
-.campaign-step:hover { border-color: rgba(255, 255, 255, 0.32); }
 .campaign-trust a:hover { text-decoration: underline; }
 
-/* Responsive ---------------------------------------------------------------- */
+/* Upright tablet ------------------------------------------------------------- */
+@media (max-width: 1000px) {
+    .campaign-topbar-inner { min-height: 60px; }
+    .campaign-topbar-actions > span { font-size: 17px; }
+    .campaign-brand strong { font-size: 26px; }
+    .donor-campaign .campaign-btn { font-size: 18px; min-height: 40px; min-width: 0; padding: 9px 14px; }
+}
 @media (max-width: 900px) {
     .campaign-shell { padding: 0 18px; }
-    .campaign-topbar-inner { min-height: 60px; }
-    .campaign-brand span { font-size: 14px; }
-    .campaign-brand strong { font-size: 18px; }
-    .campaign-topbar .campaign-btn { min-height: 40px; padding: 9px 14px; font-size: 18px; }
-    .campaign-topbar-inner { align-items: flex-start; flex-direction: column; }
-    .campaign-topbar-actions { margin-left: 0; width: 100%; }
-    .campaign-topbar-actions > span { max-width: none; text-align: left; }
-    .campaign-profile-grid { grid-template-columns: 1fr; }
-    .campaign-profile-photo { max-width: 360px; width: 100%; }
-    .campaign-story-grid { grid-template-columns: 1fr; }
-    .campaign-help-card { position: static; }
-    .campaign-steps { grid-template-columns: 1fr; }
-    .campaign-impact-grid { grid-template-columns: repeat(2, 1fr); }
-    .campaign-share-card { align-items: flex-start; flex-direction: column; }
-    .campaign-share-actions { justify-content: flex-start; }
+    .campaign-impact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .campaign-trust-grid { grid-template-columns: 1fr; }
     .campaign-trust-links { justify-content: flex-start; }
 }
 
+/* Phone ---------------------------------------------------------------------- */
+@media (max-width: 700px) {
+    .campaign-topbar-inner { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .campaign-topbar-actions { gap: 8px; margin-left: 0; }
+    .campaign-topbar-actions > span { font-size: 16px; text-align: left; }
+    .campaign-impact { padding: 40px 0; }
+    .campaign-impact-grid { gap: 10px; }
+    .campaign-impact-card { padding: 16px 10px; }
+}
 @media (max-width: 560px) {
-    .campaign-topbar .campaign-btn { display: none; }
-    .campaign-topbar-actions { flex-wrap: wrap; }
+    .donor-campaign .campaign-btn { display: none; }
     .campaign-share-icon { height: 40px; min-width: 44px; }
-    .campaign-profile { padding-top: 24px; }
-    .campaign-profile-copy h1 { font-size: 30px; }
-    .campaign-section { padding-top: 42px; padding-bottom: 42px; }
-    .campaign-help-card { border-radius: 20px; padding: 24px 20px; }
-    .campaign-impact-grid { grid-template-columns: 1fr; }
-    .campaign-share-actions .campaign-btn { width: 100%; }
     .campaign-trust-links a { width: 100%; text-align: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .donor-campaign *, .donor-campaign *::before, .donor-campaign *::after { transition: none !important; animation: none !important; }
-    .js-reveal .reveal { opacity: 1 !important; transform: none !important; }
+    .donor-campaign * { transition: none !important; }
 }

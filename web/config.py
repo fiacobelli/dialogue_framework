@@ -112,15 +112,6 @@ MICROSITE_IMPACT_ITEMS = [
      'blurb': 'Even people who cannot donate may know someone willing to learn more.'},
 ]
 
-MICROSITE_NEXT_STEPS = [
-    {'title': 'Share this page',
-     'blurb': 'Send it to people who might help, or who may know someone who can.'},
-    {'title': 'Learn about living donation',
-     'blurb': 'Understand what donation involves, with no obligation to continue.'},
-    {'title': 'Talk with a transplant team',
-     'blurb': 'Qualified professionals guide anyone who wants to explore donating.'},
-]
-
 # Localized Strings
 WELCOME_BACK = {
     'en': 'Welcome back!'

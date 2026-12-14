@@ -11,7 +11,6 @@ from flask import render_template, url_for
 from .config import (
     MICROSITE_PROMPT_FILE,
     MICROSITE_IMPACT_ITEMS,
-    MICROSITE_NEXT_STEPS,
     LLM_MODEL,
     LLM_FALLBACK_MODEL,
     LLM_PROVIDER,
@@ -315,7 +314,6 @@ def _share_context(name: str, content: dict, url: str, photo_items: list[dict], 
         'meta_title': title,
         'meta_description': description,
         'meta_image': image,
-        'share_text': tr("Please read and share {name}'s kidney donor story: {url}", lang, name=name, url=url),
     }
 
 
@@ -359,46 +357,24 @@ def _campaign_context(name: str, content: dict, url: str, photo_items: list[dict
     share_text = tr("Please read and share {name}'s kidney donor story: {url}", lang, name=name, url=url)
     share_url = quote(url, safe='')
     encoded_share_text = quote(share_text, safe='')
-    story_highlight = (
-        _clean_text(content.get('donor_callout'))
-        or _clean_text(content.get('donor_message'))
-        or _clean_text(content.get('transplant_hope'))
-        or _clean_text(content.get('short_intro'))
-    )
-    first_name = (name or '').strip().split(' ')[0]
-    greeting = tr("Hi, I'm {first_name}.", lang, first_name=first_name) if first_name else ''
     photos = _photo_slots(photo_items, hero_choice)
     donor_msg = _clean_text(content.get('donor_message'))
     pull_quote = re.split(r'(?<=[.!?])\s+', donor_msg)[0].strip() if donor_msg else ''
     return {
         'preview': preview,
-        'title': tr("{name} Needs a Kidney", lang, name=name),
-        'greeting': greeting,
         'photos': photos,
         'pull_quote': pull_quote,
         'impact_items': [{**item, 'title': tr(item['title'], lang), 'blurb': tr(item['blurb'], lang)}
                          for item in MICROSITE_IMPACT_ITEMS],
-        'next_steps': [{'title': tr(step['title'], lang), 'blurb': tr(step['blurb'], lang)}
-                       for step in MICROSITE_NEXT_STEPS],
-        'story_highlight': story_highlight,
         'donor_callout': _clean_text(content.get('donor_callout')) or tr(
             'Sharing this page can help more people learn about the need for a living kidney donor '
             'and the difference support can make.', lang
         ),
-        'primary_cta': {
-            'label': tr("Share {name}'s story", lang, name=name),
-            'href': '#share',
-        },
-        'secondary_cta': {
-            'label': tr('Learn About Living Donation', lang),
-            'href': 'https://www.kidney.org/kidney-topics/living-donation',
-        },
         'share': {
             'facebook': f'https://www.facebook.com/sharer/sharer.php?u={share_url}',
             'whatsapp': f'https://wa.me/?text={encoded_share_text}',
             'email': f'mailto:?subject={quote(tr("{name} Needs a Kidney", lang, name=name), safe="")}&body={encoded_share_text}',
         },
-        'photo_count': len(photo_items or []),
     }
 
 
@@ -445,22 +421,11 @@ def _photo_items(
     return items
 
 
-def _photo_urls(
-    photos: list,
-    session_id: str | None = None,
-    *,
-    preview: bool = False,
-    token: str | None = None,
-) -> list:
-    return [item['url'] for item in _photo_items(photos, session_id, preview=preview, token=token)]
-
-
 def _render_public_page(session_id: str, name: str, content: dict,
                         photo_items: list[dict], hero_choice: str | None = None,
                         lang: str = 'en') -> tuple[str, str, str]:
     microsite_url = url_for('serve_microsite', session_id=session_id, _external=True)
     microsite_path = url_for('serve_microsite', session_id=session_id)
-    photo_urls = [item['url'] for item in photo_items]
     campaign = _campaign_context(name, content, microsite_url, photo_items, hero_choice=hero_choice, lang=lang)
 
     html = render_template('microsite.html',
@@ -468,8 +433,6 @@ def _render_public_page(session_id: str, name: str, content: dict,
         t=translator(lang),
         name=name,
         content=content,
-        photos=photo_urls,
-        photo_items=photo_items,
         url=microsite_url,
         campaign=campaign,
         **_share_context(name, content, microsite_url, photo_items, hero_choice, lang),
@@ -486,8 +449,6 @@ def _render_preview_html(name: str, content: dict, photo_items: list[dict], url:
         t=translator(lang),
         name=name,
         content=content,
-        photos=[item['url'] for item in photo_items],
-        photo_items=photo_items,
         url=url,
         campaign=campaign,
     )

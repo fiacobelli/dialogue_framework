@@ -29,10 +29,6 @@ class TurnManager {
         return this.state === TurnState.PROCESSING || this.state === TurnState.IDLE;
     }
 
-    canProcess() {
-        return this.state === TurnState.USER_SPEAKING;
-    }
-
     // State transitions
     startUserTurn() {
         if (!this.canUserSpeak()) {

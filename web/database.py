@@ -438,25 +438,6 @@ def is_session_deleted(session_id: str | None) -> bool:
     return bool(row and (row['deleted_at'] is not None or row['publication_status'] == 'deleted'))
 
 
-def is_microsite_published(session_id: str) -> bool:
-    """Return whether a session's public donor page should be served."""
-    with _conn() as c:
-        row = c.execute(
-            """
-            SELECT publication_status, draft_status, deleted_at
-            FROM visits
-            WHERE session_id = ?
-            """,
-            (session_id,),
-        ).fetchone()
-    return bool(
-        row
-        and row['deleted_at'] is None
-        and row['publication_status'] == 'published'
-        and row['draft_status'] == 'published'
-    )
-
-
 def get_published_page(session_id: str) -> dict[str, Any] | None:
     """Return the latest approved page only while its visit remains published."""
     with _conn() as c:

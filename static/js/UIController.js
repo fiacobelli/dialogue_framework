@@ -137,13 +137,6 @@ class UIController {
         this.elements.messageBubble.textContent = '';
     }
 
-    appendMessage(text) {
-        const current = this.elements.messageBubble.textContent;
-        const next = current ? `${current} ${text}` : text;
-        this._setMessageLengthClass(next);
-        this.elements.messageBubble.textContent = next;
-    }
-
     showMessageAnimated(text, wordsPerMinute = 185) {
         this.stopMessageAnimation();
         this.elements.messageBubble.classList.remove('pulsing');
@@ -281,13 +274,6 @@ class UIController {
         if (this.elements.repeatBtn) this.elements.repeatBtn.style.display = 'none';
     }
 
-    showProgress(turns, max) {
-        if (!this.elements.progressWrap || !this.elements.progressFill) return;
-        const pct = Math.min(100, Math.round((turns / max) * 100));
-        this.elements.progressFill.style.width = `${pct}%`;
-        this.elements.progressWrap.classList.remove('hidden');
-    }
-
     updateProgress(progress) {
         if (!progress || !this.elements.progressWrap || !this.elements.progressFill) return;
         const pct = Math.max(0, Math.min(100, Number(progress.percent || 0)));
@@ -307,11 +293,6 @@ class UIController {
             const canSkip = ['STORY', 'FINAL_DETAILS'].includes(progress.phase);
             this.elements.skipQuestionBtn.style.display = canSkip ? 'inline-flex' : 'none';
         }
-    }
-
-    hideProgress() {
-        this.elements.progressWrap?.classList.add('hidden');
-        this.elements.progressText?.classList.add('hidden');
     }
 
     updatePhase(phase) {

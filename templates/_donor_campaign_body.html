@@ -1,6 +1,6 @@
 {% import "_campaign_icons.html" as icons %}
 {% set photos = campaign.photos %}
-<div class="donor-campaign{% if campaign.preview %} is-preview{% endif %}">
+<div class="donor-campaign">
     {% if campaign.preview %}
     <div class="campaign-preview-banner" role="status">
         <span class="campaign-preview-dot"></span>
@@ -17,79 +17,95 @@
                 <span>{{ t('Help share this story') }}</span>
                 <a class="campaign-share-icon" href="{{ campaign.share.facebook }}" target="_blank" rel="noopener" aria-label="{{ t('Share on Facebook') }}">{{ icons.brand('facebook') }}</a>
                 <a class="campaign-share-icon" href="{{ campaign.share.whatsapp }}" target="_blank" rel="noopener" aria-label="{{ t('Share on WhatsApp') }}">{{ icons.brand('whatsapp') }}</a>
-                <a class="campaign-share-icon" href="{{ campaign.share.email }}" aria-label="{{ t('Share by email') }}">{{ t('Email') }}</a>
-                <a class="campaign-btn primary" href="#share">{{ t('How to help') }}</a>
+                <a class="campaign-share-icon" href="{{ campaign.share.email }}" aria-label="{{ t('Share by email') }}">{{ icons.icon('mail') }}</a>
+                <a class="campaign-btn" href="#share">{{ t('How to help') }}</a>
             </div>
         </div>
     </header>
 
     <main id="main-content">
         <section class="campaign-profile">
-            <div class="campaign-shell campaign-profile-grid">
+            <div class="campaign-shell campaign-profile-grid{% if not photos.hero %} no-photo{% endif %}">
             {% if photos.hero %}
-                <figure class="campaign-profile-photo reveal">
+                <figure class="campaign-profile-photo">
                     <img src="{{ photos.hero.url }}" alt="{{ t('Photo of {name}', name=name) }}">
                 </figure>
             {% endif %}
 
-                <div class="campaign-profile-copy reveal" data-read-aloud>
+                <div class="campaign-profile-copy" data-read-aloud>
                     <p class="campaign-mini-label">{{ t('Who am I?') }}</p>
                     <h1>{{ content.headline }}</h1>
-                    <p class="campaign-profile-lead">{{ content.short_intro }}</p>
-                    <p>{{ content.personal_identity }}</p>
+                    <div class="donor-more" data-read-more>
+                        <p class="campaign-profile-lead">{{ content.short_intro }}</p>
+                        <p>{{ content.personal_identity }}</p>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section class="campaign-story-band" aria-labelledby="why-kidney">
-            <div class="campaign-shell campaign-story-grid">
-                <div class="campaign-story-stack reveal">
-                    <article class="campaign-story-card campaign-story-card--lead" aria-labelledby="why-kidney" data-read-aloud>
+        <div class="donor-green">
+            <section class="campaign-shell donor-story" aria-labelledby="why-kidney">
+                <article class="donor-row{% if not photos.journey %} no-photo{% endif %}">
+                    {% if photos.journey %}
+                    <figure class="donor-row-photo">
+                        <img src="{{ photos.journey.url }}" alt="{{ t('Photo showing {name} during treatment or daily life with kidney disease', name=name) }}" loading="lazy">
+                    </figure>
+                    {% endif %}
+                    <div class="donor-row-text" data-read-aloud>
                         <p class="campaign-mini-label">{{ t('Why I need a kidney') }}</p>
                         <h2 id="why-kidney">{{ t('My kidney journey') }}</h2>
-                        {% if photos.journey %}
-                        <figure class="campaign-story-photo">
-                            <img src="{{ photos.journey.url }}" alt="{{ t('Photo showing {name} during treatment or daily life with kidney disease', name=name) }}" loading="lazy">
-                        </figure>
-                        {% endif %}
-                        <p>{{ content.kidney_journey }}</p>
-                        {% if content.daily_impact %}
-                        <div class="campaign-daily-impact">
-                            <p class="campaign-mini-label">{{ t('How this affects my daily life') }}</p>
+                        <div class="donor-more" data-read-more>
+                            <p>{{ content.kidney_journey }}</p>
+                            {% if content.daily_impact %}
+                            <h3>{{ t('How this affects my daily life') }}</h3>
                             <p>{{ content.daily_impact }}</p>
+                            {% endif %}
                         </div>
-                        {% endif %}
+                    </div>
+                </article>
 
-                        <h3>{{ t('What a transplant could make possible') }}</h3>
-                        {% if photos.hope %}
-                        <figure class="campaign-story-photo">
-                            <img src="{{ photos.hope.url }}" alt="{{ t('Photo showing what life after transplant could make possible for {name}', name=name) }}" loading="lazy">
-                        </figure>
-                        {% endif %}
-                        <p>{{ content.transplant_hope }}</p>
+                <article class="donor-row{% if not photos.hope %} no-photo{% endif %}">
+                    {% if photos.hope %}
+                    <figure class="donor-row-photo">
+                        <img src="{{ photos.hope.url }}" alt="{{ t('Photo showing what life after transplant could make possible for {name}', name=name) }}" loading="lazy">
+                    </figure>
+                    {% endif %}
+                    <div class="donor-row-text" data-read-aloud>
+                        <h2>{{ t('What a transplant could make possible') }}</h2>
+                        <div class="donor-more" data-read-more>
+                            <p>{{ content.transplant_hope }}</p>
+                        </div>
                         {% if campaign.pull_quote %}
                         <blockquote class="campaign-inline-quote">{{ campaign.pull_quote }}</blockquote>
                         {% endif %}
-                    </article>
-                </div>
+                    </div>
+                </article>
+            </section>
 
-                <aside class="campaign-help-card reveal" aria-label="{{ t('How to help') }}">
+            <section class="campaign-shell" id="share" aria-labelledby="help-title">
+                <div class="donor-help">
                     <p class="campaign-mini-label">{{ t('How you can help') }}</p>
-                    <h2>{{ t("Share {name}'s story", name=name) }}</h2>
+                    <h2 id="help-title">{{ t("Share {name}'s story", name=name) }}</h2>
                     <p>{{ campaign.donor_callout }}</p>
-                    <p class="campaign-help-note">{{ t('One share could help this page reach someone who can learn, ask questions, or pass it along.') }}</p>
-                    <a class="campaign-btn primary" href="#share">{{ t('Share this page') }}</a>
-                    <a class="campaign-help-link" href="https://www.kidney.org/kidney-topics/living-donation" target="_blank" rel="noopener">{{ t('Learn about living donation') }}</a>
-                </aside>
-            </div>
-
-        </section>
+                    <div class="donor-share">
+                        <a href="{{ campaign.share.facebook }}" target="_blank" rel="noopener">{{ icons.brand('facebook') }}<span>Facebook</span></a>
+                        <a href="{{ campaign.share.whatsapp }}" target="_blank" rel="noopener">{{ icons.brand('whatsapp') }}<span>WhatsApp</span></a>
+                        <a href="{{ campaign.share.email }}">{{ icons.icon('mail') }}<span>{{ t('Email') }}</span></a>
+                        <button type="button" onclick='copyCampaignLink({{ url | tojson }})'>{{ icons.icon('link') }}<span id="copyBtn" aria-live="polite">{{ t('Copy Link') }}</span></button>
+                    </div>
+                    <div class="donor-learn">
+                        <span>{{ t('For anyone considering donation') }}</span>
+                        <a href="https://www.kidney.org/kidney-topics/living-donation" target="_blank" rel="noopener">{{ t('Learn about living donation') }}</a>
+                    </div>
+                </div>
+            </section>
+        </div>
 
         <section class="campaign-impact" aria-labelledby="impact-title">
             <div class="campaign-shell">
                 <p class="campaign-mini-label campaign-impact-eyebrow">{{ t('For anyone considering donation') }}</p>
                 <h2 id="impact-title">{{ t('Support and protections for living donors') }}</h2>
-                <div class="campaign-impact-grid reveal">
+                <div class="campaign-impact-grid">
                     {% for it in campaign.impact_items %}
                     <div class="campaign-impact-card">
                         {{ icons.icon(it.icon) }}
@@ -97,41 +113,6 @@
                         <span>{{ it.blurb }}</span>
                     </div>
                     {% endfor %}
-                </div>
-            </div>
-        </section>
-
-        <section class="campaign-help-panel" id="share" aria-labelledby="help-title">
-            <div class="campaign-shell">
-                <div class="campaign-help-intro reveal">
-                    <p class="campaign-mini-label">{{ t('Share this story') }}</p>
-                    <h2 id="help-title">{{ t('How you can help {name}', name=name) }}</h2>
-                    <p>{{ campaign.donor_callout }}</p>
-                </div>
-
-                <ol class="campaign-steps reveal">
-                    {% for s in campaign.next_steps %}
-                    <li class="campaign-step">
-                        <span class="campaign-step-num">{{ loop.index }}</span>
-                        <div class="campaign-step-body">
-                            <strong>{{ s.title }}</strong>
-                            <span>{{ s.blurb }}</span>
-                        </div>
-                    </li>
-                    {% endfor %}
-                </ol>
-
-                <div class="campaign-share-card reveal">
-                    <div>
-                        <p class="campaign-mini-label">{{ t('One simple action') }}</p>
-                        <h3>{{ t("Share {name}'s page", name=name) }}</h3>
-                    </div>
-                    <div class="campaign-share-actions">
-                        <a class="campaign-btn primary" href="{{ campaign.share.facebook }}" target="_blank" rel="noopener">{{ icons.brand('facebook') }} Facebook</a>
-                        <a class="campaign-btn primary" href="{{ campaign.share.whatsapp }}" target="_blank" rel="noopener">{{ icons.brand('whatsapp') }} WhatsApp</a>
-                        <a class="campaign-btn primary" href="{{ campaign.share.email }}">{{ t('Email') }}</a>
-                        <button class="campaign-btn ghost" type="button" id="copyBtn" onclick='copyCampaignLink({{ url | tojson }})'>{{ t('Copy Link') }}</button>
-                    </div>
                 </div>
             </div>
         </section>

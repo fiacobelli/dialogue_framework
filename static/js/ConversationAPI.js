@@ -212,22 +212,6 @@ class ConversationAPI {
         return data;
     }
 
-    async deleteMicrosite(reason = 'user_request') {
-        if (!this.sessionId) throw new Error('No active session');
-
-        const res = await fetch(this._url('/api/delete'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(this._authPayload({
-                reason
-            }))
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || data.error || 'Failed to delete microsite');
-        return data;
-    }
-
     async getQRCode() {
         if (!this.sessionId) throw new Error('No active session');
         const res = await fetch(this._url(this._authQuery(`/api/qr/${this.sessionId}`)));
@@ -263,12 +247,6 @@ class ConversationAPI {
 
     getPatientToken() {
         return this.patientToken;
-    }
-
-    clearSession() {
-        this.sessionId = null;
-        this.patientToken = null;
-        this.uploadToken = null;
     }
 }
 

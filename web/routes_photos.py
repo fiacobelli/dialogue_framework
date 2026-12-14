@@ -42,7 +42,6 @@ def _save_processed_photo(upload, photo_path: str) -> tuple[int, int]:
     try:
         image = Image.open(_upload_buffer(upload))
         if image.format not in ALLOWED_IMAGE_FORMATS:
-            allowed = ', '.join(sorted(ALLOWED_IMAGE_FORMATS))
             raise ValueError(f'Please upload a JPEG, PNG, or WEBP image. Detected: {image.format or "unknown"}.')
         image = ImageOps.exif_transpose(image)
     except (UnidentifiedImageError, OSError):

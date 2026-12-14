@@ -1,0 +1,176 @@
+/* Donor page story sections: "Who am I?", kidney story, "How you can help". The page frame is in
+   microsite_campaign.css. Rules start with .donor-campaign so the interview page's own styles
+   cannot override them in the patient's review screen. */
+.donor-campaign :where(.campaign-profile, .donor-green) :where(h1, h2, h3, p, figure, blockquote) { margin: 0; }
+
+/* Top section: sky, large photo, "Who am I?" ------------------------------- */
+.donor-campaign .campaign-profile {
+    background: #EAF5FF url("../images/sky.webp") center top / cover;
+    padding: 36px 0;
+}
+/* Photos float, so long text continues underneath instead of leaving the photo's side empty. */
+.donor-campaign .campaign-profile-grid, .donor-campaign .donor-row { display: flow-root; }
+.donor-campaign .campaign-profile-photo {
+    aspect-ratio: 1 / 1;
+    border: 6px solid var(--c-white);
+    border-radius: 14px;
+    box-shadow: 0 18px 44px rgba(37, 73, 104, 0.18);
+    float: left;
+    margin: 0 52px 20px 0;
+    overflow: hidden;
+    width: 500px;
+}
+.donor-campaign .campaign-profile-photo img { display: block; height: 100%; object-fit: cover; width: 100%; }
+.donor-campaign .campaign-profile-copy { --limit: 290px; padding-top: 12px; }
+.donor-campaign .campaign-profile-copy .campaign-mini-label { color: #35536F; margin-bottom: 6px; }
+.donor-campaign .campaign-profile-copy h1 { color: #1F4668; font: 700 clamp(28px, 4vw, 46px)/1.18 var(--font-display); margin-bottom: 18px; }
+.donor-campaign .campaign-profile-copy p { color: #2F4D68; font-size: clamp(20px, 2vw, 22px); line-height: 1.55; }
+.donor-campaign .campaign-profile-lead { font-style: italic; font-weight: 600; }
+.donor-campaign .donor-more > p + p { margin-top: 18px; }
+
+/* Story: text beside its photo, swapping sides ------------------------------ */
+.donor-campaign .donor-green {
+    background: #DDF0DC url("../images/rings.svg") center top / max(1920px, 100%) auto no-repeat;
+    padding: 56px 0 60px;
+}
+.donor-campaign .donor-row {
+    --limit: 250px;
+    margin-bottom: 56px;
+}
+.donor-campaign .donor-row .campaign-mini-label { color: var(--c-text); margin-bottom: 10px; }
+.donor-campaign .donor-row h2 {
+    color: var(--c-green);
+    font: 800 clamp(28px, 3vw, 36px)/1.12 var(--font-body);
+    margin-bottom: 14px;
+    text-align: left;
+}
+.donor-campaign .donor-row h3 { color: #244762; font: 800 21px/1.2 var(--font-body); margin: 18px 0 8px; }
+.donor-campaign .donor-row p:not(.campaign-mini-label) { color: var(--c-text); font-size: 20px; line-height: 1.6; }
+.donor-campaign .campaign-inline-quote {
+    border-left: 4px solid var(--c-blue);
+    color: #375B7A;
+    display: flow-root;
+    font: 700 clamp(18px, 2.2vw, 24px)/1.35 var(--font-display);
+    margin-top: 22px;
+    padding-left: 18px;
+}
+.donor-campaign .donor-row-photo {
+    border: 6px solid var(--c-white);
+    border-radius: 16px;
+    box-shadow: 0 14px 32px rgba(37, 82, 65, 0.14);
+    float: right;
+    margin: 0 0 20px 56px;
+    overflow: hidden;
+    width: calc(50% - 28px);
+}
+.donor-campaign .donor-row:nth-child(even) .donor-row-photo { float: left; margin: 0 56px 20px 0; }
+.donor-campaign .donor-row-photo img {
+    aspect-ratio: 4 / 3;
+    display: block;
+    object-fit: cover;
+    object-position: center 22%;
+    width: 100%;
+}
+
+/* A section without a photo uses one centred column instead of leaving a side empty. */
+.donor-campaign .no-photo { margin-left: auto; margin-right: auto; max-width: 800px; }
+
+/* Read more / Hide ----------------------------------------------------------- */
+.donor-campaign .donor-more.is-collapsed {
+    -webkit-mask-image: linear-gradient(#000 70%, transparent);
+    mask-image: linear-gradient(#000 70%, transparent);
+    max-height: var(--limit);
+    overflow: hidden;
+}
+.donor-campaign .donor-more-btn {
+    background: none;
+    border: 0;
+    color: var(--c-link);
+    cursor: pointer;
+    font: 700 19px/1.2 var(--font-body);
+    min-height: 44px;
+    padding: 10px 0;
+}
+.donor-campaign .donor-more-btn:hover { text-decoration: underline; }
+
+/* How you can help ------------------------------------------------------------ */
+.donor-campaign .donor-help {
+    background: var(--c-white);
+    border-radius: 22px;
+    box-shadow: 0 18px 44px rgba(37, 82, 65, 0.14);
+    padding: 40px 48px;
+    text-align: center;
+}
+.donor-campaign .donor-help .campaign-mini-label { color: var(--c-green); margin-bottom: 8px; }
+.donor-campaign .donor-help h2 { color: var(--c-link); font: 800 clamp(28px, 3vw, 38px)/1.12 var(--font-body); margin-bottom: 12px; }
+.donor-campaign .donor-help > p:not(.campaign-mini-label) { color: var(--c-text); font-size: 20px; margin: 0 auto; max-width: 660px; }
+.donor-campaign .donor-share { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 26px; }
+.donor-campaign .donor-share > * {
+    align-items: center;
+    background: #F2F8FF;
+    border: 2px solid #D5E6F8;
+    border-radius: 16px;
+    color: #1F4668;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    font: 700 19px/1.2 var(--font-body);
+    gap: 10px;
+    padding: 20px 8px 18px;
+    text-decoration: none;
+    transition: background var(--motion), border-color var(--motion);
+}
+.donor-campaign .donor-share > *:hover { background: #E3F0FF; border-color: var(--c-blue); }
+.donor-campaign .donor-share svg { height: 36px; margin: 0; width: 36px; }
+.donor-campaign .donor-share .campaign-impact-icon { color: var(--c-link); }
+.donor-campaign .donor-learn {
+    align-items: center;
+    border-top: 1px solid #DCE7F2;
+    color: var(--c-text);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 19px;
+    gap: 12px 24px;
+    justify-content: center;
+    margin-top: 28px;
+    padding-top: 24px;
+}
+.donor-campaign .donor-learn a {
+    border: 2px solid var(--c-blue);
+    border-radius: var(--radius-pill);
+    color: var(--c-link);
+    font-weight: 700;
+    padding: 11px 22px;
+    text-decoration: none;
+}
+.donor-campaign .donor-learn a:hover { background: #F2F8FF; }
+.donor-campaign :is(.donor-more-btn, .donor-share > *, .donor-learn a):focus-visible { outline: 3px solid var(--c-blue); outline-offset: 3px; }
+
+/* Upright tablet: keep text and photo side by side -------------------------- */
+@media (max-width: 1000px) {
+    .donor-campaign .donor-green { background-size: 1200px auto; }
+    .donor-campaign .campaign-profile-photo { margin-right: 32px; width: calc(50% - 16px); }
+    .donor-campaign .donor-row-photo { margin-left: 32px; width: calc(50% - 16px); }
+    .donor-campaign .donor-row:nth-child(even) .donor-row-photo { margin-right: 32px; }
+    .donor-campaign .campaign-profile-copy { --limit: 200px; padding-top: 0; }
+    .donor-campaign .campaign-profile-copy h1 { font-size: 30px; margin-bottom: 12px; }
+    .donor-campaign .campaign-profile-copy p { font-size: 20px; }
+}
+
+/* Phone: one column, text then photo, two share buttons per row ------------- */
+@media (max-width: 700px) {
+    .donor-campaign .campaign-profile { padding: 20px 0 24px; }
+    .donor-campaign .campaign-profile-photo { float: none; margin: 0 0 22px; width: 100%; }
+    .donor-campaign .donor-row { display: flex; flex-direction: column; gap: 22px; }
+    .donor-campaign .donor-row:nth-child(n) .donor-row-photo { float: none; margin: 0; order: 1; width: 100%; }
+    .donor-campaign .campaign-profile-copy, .donor-campaign .donor-row { --limit: 210px; }
+    .donor-campaign .donor-green { padding: 40px 0; }
+    .donor-campaign .donor-row { margin-bottom: 44px; }
+    .donor-campaign .donor-help { padding: 28px 18px; }
+    .donor-campaign .donor-share { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+@media print {
+    .donor-campaign .donor-more.is-collapsed { -webkit-mask-image: none; mask-image: none; max-height: none; }
+    .donor-campaign .donor-more-btn { display: none; }
+}
