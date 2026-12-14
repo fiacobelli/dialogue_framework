@@ -7,7 +7,6 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import (
     PHOTOS_DIR,
-    MICROSITES_DIR,
     DB_PATH,
     FLASK_PORT,
     FLASK_DEBUG,
@@ -39,7 +38,6 @@ app.register_blueprint(publication_bp)
 app.register_blueprint(transcribe_bp)
 
 os.makedirs(PHOTOS_DIR, exist_ok=True)
-os.makedirs(MICROSITES_DIR, exist_ok=True)
 os.makedirs(os.path.dirname(DB_PATH) or '.', exist_ok=True)
 db_configure(DB_PATH)
 init_db()
@@ -191,20 +189,9 @@ def mobile_upload(session_id):
 def serve_microsite(session_id):
     """Serve the approved donor page stored in the database."""
     page = db.get_published_page(session_id)
-    if not page:
+    if not page or not page['rendered_html']:
         abort(404)
-    if page.get('rendered_html'):
-        return Response(page['rendered_html'], mimetype='text/html')
-
-    # Compatibility for pages published before rendered HTML moved into SQLite.
-    abs_microsites_dir = os.path.abspath(MICROSITES_DIR)
-    return send_from_directory(abs_microsites_dir, f'{session_id}.html')
-
-
-@app.route('/static/microsites/<path:filename>')
-def block_raw_microsite_static(filename):
-    """Prevent bypassing publication status through Flask's static route."""
-    abort(404)
+    return Response(page['rendered_html'], mimetype='text/html')
 
 
 if __name__ == '__main__':

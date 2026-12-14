@@ -443,7 +443,7 @@ def get_published_page(session_id: str) -> dict[str, Any] | None:
     with _conn() as c:
         row = c.execute(
             """
-            SELECT d.rendered_html, d.published_url, d.html_path
+            SELECT d.rendered_html
             FROM donor_page_drafts d
             JOIN visits v ON v.id = d.visit_id
             WHERE v.session_id = ?

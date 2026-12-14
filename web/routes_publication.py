@@ -63,11 +63,9 @@ def delete_microsite():
         'microsite_deleted',
         session_id=session_id,
         reason=data.get('reason') or 'user_request',
-        removed_html=result.get('removed_html', False),
         deleted_photos=result.get('deleted_photos', 0),
     )
     return jsonify({
         'status': 'deleted',
         'message': 'The page has been removed and the uploaded photos are no longer shared.',
-        'removed_html': result.get('removed_html', False),
     })
