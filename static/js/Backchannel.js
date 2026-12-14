@@ -1,54 +1,30 @@
 /**
- * Backchannel - fills the silence between the end of the patient's answer and LUDI's reply.
+ * Backchannel - one short phrase that fills the silence while LUDI prepares a reply.
  *
- * If the reply has not started BACKCHANNEL_DELAY_MS after the patient stops, LUDI says one soft
- * listening phrase ("I hear you."). One phrase per wait at most, never on two answers in a row,
- * and never the same phrase twice in a row (repetition irritates listeners).
+ * The server sends a phrase with each main question (wait_phrase in interview_flow_config.py), chosen
+ * to fit the answers people give to it. It is spoken once, as soon as the patient has finished.
  * SitePal queues the reply right after the phrase. Phrases only play through SitePal; the
  * browser-voice fallback is skipped because its "ended" event would open the microphone early.
  */
 class Backchannel {
     constructor() {
-        this._timer = null;
-        this._last = null;
-        this._playedLastTurn = false;
+        this._phrase = '';
     }
 
-    _phrases() {
-        return BACKCHANNELS[window.APP_LANG] || BACKCHANNELS.en;
+    /** Phrase for the question being asked ('' for none). Loaded now so it plays instantly later. */
+    set(phrase) {
+        this._phrase = phrase || '';
+        if (this._phrase) preloadFillerText(this._phrase);
     }
 
-    /** Ask SitePal to fetch every phrase now so they play instantly later. */
-    preload() {
-        this._phrases().forEach(text => preloadFillerText(text));
-    }
-
-    /**
-     * Schedule a phrase for this wait. Returns the phrase (sent with the answer so the reply does
-     * not repeat it), or '' when this turn gets none.
-     */
-    start() {
-        this.stop();
-        if (!canSpeakFiller() || this._playedLastTurn) {
-            this._playedLastTurn = false;
-            return '';
-        }
-        const options = this._phrases().filter(text => text !== this._last);
-        const text = options[Math.floor(Math.random() * options.length)];
-        this._timer = setTimeout(() => {
-            this._timer = null;
-            this._last = text;
-            this._playedLastTurn = true;
-            speechManager.recordEvent('backchannel_played', { phrase: text });
-            speakFillerText(text);
-        }, BACKCHANNEL_DELAY_MS);
-        return text;
-    }
-
-    /** The reply is ready (or the turn ended): cancel a phrase that has not started yet. */
-    stop() {
-        if (this._timer) clearTimeout(this._timer);
-        this._timer = null;
+    /** Say it. Returns the phrase (sent with the answer so the reply does not repeat it), or ''. */
+    say() {
+        const phrase = this._phrase;
+        if (!phrase || !canSpeakFiller()) return '';
+        this._phrase = '';
+        speechManager.recordEvent('backchannel_played', { phrase });
+        speakFillerText(phrase);
+        return phrase;
     }
 }
 

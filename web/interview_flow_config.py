@@ -1,10 +1,14 @@
 """Static configuration for the donor-story interview flow."""
 
+# wait_phrase: what LUDI says right after the answer to that main question, while the reply is prepared.
+# It is spoken whatever the answer was, so it must fit the whole range. Two short sentences
+# (about 4 seconds, under 100 characters) last until the reply is usually ready.
 INTERVIEW_STEPS: list[dict[str, object]] = [
     {
         'id': 'personal_background',
         'phase': 'STORY',
         'question': 'Can you tell me about yourself and the roles or relationships that matter most in your life?',
+        'wait_phrase': "It's nice getting to know you. Thank you for sharing that with me.",
         'focus': 'who the patient is as a person, including family, work, community, hobbies, values, or identity',
         'required': ('who or what matters most to them plus at least one specific thing about it, such as what a '
                      'family member is like, what they do or did for work, or what they enjoy; naming people or '
@@ -15,6 +19,7 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'id': 'medical_history',
         'phase': 'STORY',
         'question': 'When were you first diagnosed with kidney disease or kidney failure?',
+        'wait_phrase': "That must have been a lot to take in. I'm glad you're sharing this with me.",
         'focus': 'the beginning of the kidney disease journey',
         'required': 'diagnosis timing, dialysis timing, diagnosis context, or explicit uncertainty',
         'allow_follow_up': False,  # factual timeline anchor; a brief date is sufficient
@@ -23,6 +28,7 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'id': 'daily_life',
         'phase': 'STORY',
         'question': 'How has kidney failure affected your daily life, physically or emotionally?',
+        'wait_phrase': "I'm sorry, that sounds really hard. I appreciate you being open about it.",
         'focus': 'dialysis, symptoms, daily limits, emotional burden, and what has changed',
         'required': ('at least one specific example of how life has changed, such as what a dialysis day is like, '
                      'something they can no longer do, or how it feels; a general statement like "it is hard" '
@@ -33,6 +39,7 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'id': 'transplant_hope',
         'phase': 'STORY',
         'question': 'How would receiving a kidney transplant change your life?',
+        'wait_phrase': "Thank you for telling me what you're hoping for. It helps me tell your story.",
         'focus': 'specific hopes, activities, family moments, work, travel, energy, or independence',
         'required': ('at least one specific thing they would do or get back, with enough detail to picture it; '
                      '"spend more time" or "feel better" alone is not enough'),
@@ -42,6 +49,7 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'id': 'donor_message',
         'phase': 'STORY',
         'question': 'What would you want a potential donor to know about you as a person?',
+        'wait_phrase': "Thank you, I'm glad you told me that. It will help people get to know you.",
         'focus': 'a direct message to potential donors and what makes the story personal',
         'required': ('something personal a donor could connect with, such as a value they live by with an example, '
                      'what they give to others, or why this help would matter; a general trait like "good person" '
@@ -52,6 +60,7 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'id': 'support_network',
         'phase': 'STORY',
         'question': 'Who, if anyone, is supporting you through this?',
+        'wait_phrase': "Thank you for telling me about that. It's an important part of your story.",
         'focus': 'support network, community ties, and people who may be part of the story',
         'required': ('who supports them and at least one thing those people do or mean to them, or an explicit '
                      'statement that support is limited; naming people alone is not enough'),
@@ -61,6 +70,7 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'id': 'final_details',
         'phase': 'FINAL_DETAILS',
         'question': 'Is there anything else about your story, or any further details on something in particular, that you would like included?',
+        'wait_phrase': "Okay, let me put that together. This will just take a moment.",
         'focus': 'final details, tone, quotes, photos, or personal stories before photo upload',
         'required': 'a final addition, tone preference, quote, story, or explicit nothing else',
         'allow_follow_up': False,  # terminal step; never probe

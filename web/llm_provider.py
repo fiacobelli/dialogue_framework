@@ -81,8 +81,9 @@ class GroqProvider:
 class AzureOpenAIProvider:
     """Azure-hosted OpenAI model using the Responses API."""
 
-    def __init__(self, model: str, api_key: str, base_url: str):
+    def __init__(self, model: str, api_key: str, base_url: str, reasoning_effort: str = None):
         self.model = model
+        self.reasoning_effort = reasoning_effort  # None = the model's default
         self.client = OpenAI(base_url=base_url, api_key=api_key)
 
     def generate(self, messages: list, system_prompt: str = None, json_mode: bool = False, temperature: float = None) -> str:
@@ -96,6 +97,8 @@ class AzureOpenAIProvider:
         request = {'model': self.model, 'input': input_messages}
         if instructions:
             request['instructions'] = instructions
+        if self.reasoning_effort:
+            request['reasoning'] = {'effort': self.reasoning_effort}
         if json_mode:
             request['text'] = {'format': {'type': 'json_object'}}
         try:

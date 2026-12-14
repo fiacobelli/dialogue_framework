@@ -16,15 +16,11 @@ const SHORT_ANSWER_KINDS = ['name', 'readiness'];
 const SHORT_ANSWER_GRACE_MS = 0;
 const TURN_MAX_WAIT_FOR_SPEECH_MS = 65000;
 
-// Phrases LUDI says while preparing a reply (see Backchannel.js).
-// Soft listening phrases for a health interview: they fit before any empathetic reply.
-// Avoid "Okay"/"Right" (sound dismissive after a hard answer) and "Let me think" (sounds robotic).
-const BACKCHANNELS = {
-    en: ['Mm-hmm.', 'I hear you.', 'Thank you for sharing that.'],
-    es: ['Mm-hmm.', 'Le entiendo.', 'Gracias por compartir eso.'],
-};
-// Silence (ms) after the patient stops before a phrase plays; a quicker reply means no phrase.
-const BACKCHANNEL_DELAY_MS = 1000;
+// LUDI's first sentence is sent to the avatar on its own when it is at least this long: it loads about
+// 1-2 s faster than the whole reply, and the rest loads while it plays.
+const SPLIT_SPEECH_MIN_CHARS = 40;
+// If queued speech never starts (e.g. it failed to load), stop waiting for it after this long.
+const QUEUED_SPEECH_TIMEOUT_MS = 8000;
 
 // Language config for speech recognition
 const LANG_CONFIG = {

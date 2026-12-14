@@ -23,7 +23,6 @@ class App {
         this._startupInProgress = false;
         this._startupStartedAt = null;
         this._startupTimeoutHandle = null;
-        this._backchannelText = '';
     }
 
     async init() {
@@ -56,27 +55,17 @@ class App {
     _setupSpeechHandlers() {
         speechManager.on('transcript', ({ full }) => ui.showTranscript(full, false));
 
-        // When a story answer is sent for transcription, schedule a short phrase for the wait (Backchannel.js).
-        // Name and yes/no answers are skipped: their replies come back in about a second.
-        speechManager.on('transcribing', () => {
-            if (dictation.active) return;
-            const shortAnswer = SHORT_ANSWER_KINDS.includes(speechManager.getExpectedAnswer());
-            this._backchannelText = (this.conversationActive && !shortAnswer) ? backchannel.start() : '';
-        });
-
-        speechManager.on('complete', async ({ transcript }) => {
+        speechManager.on('complete', async ({ transcript, skipPhrase }) => {
             if (dictation.active) return;
             this._emptyCount = 0;
             ui.showTranscript(transcript, false);
-            const extra = this._backchannelText ? { backchannel: this._backchannelText } : {};
-            this._backchannelText = '';
-            await this._processUserInput(transcript, 'voice', extra);
+            // After a main question LUDI says a short phrase while the reply is prepared (Backchannel.js).
+            const phrase = skipPhrase ? '' : backchannel.say();
+            await this._processUserInput(transcript, 'voice', phrase ? { backchannel: phrase } : {});
         });
 
         speechManager.on('empty', async ({ reason } = {}) => {
             if (dictation.active) return;
-            backchannel.stop();
-            this._backchannelText = '';
             this._emptyCount++;
             this._retryCount++;
             if (reason === 'user_cancel') {
@@ -298,7 +287,6 @@ class App {
             this._lastSpokenText = data.prompt;
             speechManager.setExpectedAnswer(data.expected_answer_kind);
             this._startupReady = true;
-            backchannel.preload();
             ui.updateProgress(data.progress);
             ui.clearMessage();
             ui.setStatus('');
@@ -611,10 +599,9 @@ class App {
             ui.clearMessage();
 
             const data = await conversationAPI.sendMessage(text, this._buildTurnMetadata(inputModality, metadataExtra));
-            backchannel.stop();
-            const speakOptions = { afterFiller: Boolean(metadataExtra.backchannel) };
             this._lastSpokenText = data.prompt;
             speechManager.setExpectedAnswer(data.expected_answer_kind);
+            backchannel.set(data.wait_phrase);
             ui.updateProgress(data.progress);
             ui.showMessage(data.prompt);
             ui.setStatus('');
@@ -627,14 +614,13 @@ class App {
 
             if (data.phase === 'PHOTOS') {
                 this.conversationActive = false;
-                await speechManager.speak(data.prompt, speakOptions);
+                await speechManager.speak(data.prompt);
                 this.startPhotoFlow();
                 return;
             }
 
-            await speechManager.speak(data.prompt, speakOptions);
+            await speechManager.speak(data.prompt);
         } catch (err) {
-            backchannel.stop();
             ui.setStatus(T('Failed to send. Please try again.'));
             console.error(err);
             ui.showIdle();

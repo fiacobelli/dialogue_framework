@@ -48,6 +48,7 @@ class SpeechManager {
 
         this._audioChunks = [];
         this._transcribing = false;
+        this._early = null; // transcription started while still waiting to see if the patient goes on
         this._speechDetectedCount = 0;
         this._finalizationSnapshot = {};
         this._finalizer = new TurnFinalizer({
@@ -341,6 +342,50 @@ class SpeechManager {
         if (!audio || !audio.length) return;
         this._audioChunks.push(audio);
         this._finalizer.speechEnd(Math.round(audio.length / 16));
+        // Short answers are sent at once, so only open answers gain from an early start.
+        if (!SHORT_ANSWER_KINDS.includes(this._expectedAnswerKind)) this._startEarlyTranscript();
+    }
+
+    /**
+     * Transcribe what was said so far during the silence that ends an answer. If the patient goes
+     * on, the next speech end replaces it; nothing is used until the answer is final.
+     */
+    _startEarlyTranscript() {
+        this._dropEarlyTranscript();
+        const controller = new AbortController();
+        const promise = this._requestTranscript(this._audioChunks, controller.signal)
+            .catch(() => null); // failed or aborted: the final request tries again
+        this._early = { controller, promise };
+    }
+
+    _dropEarlyTranscript() {
+        if (this._early) this._early.controller.abort();
+        this._early = null;
+    }
+
+    async _requestTranscript(chunks, signal) {
+        const merged = new Float32Array(chunks.reduce((sum, a) => sum + a.length, 0));
+        let off = 0;
+        for (const chunk of chunks) { merged.set(chunk, off); off += chunk.length; }
+        const wav = float32ToWav(merged);
+        const audioBytes = wav.size || 0;
+        if (audioBytes > 10 * 1024 * 1024) {
+            throw new Error('audio_too_large');
+        }
+        const form = new FormData();
+        form.append('audio', wav, 'audio.wav');
+        form.append('language', this.lang.split('-')[0]);
+        if (typeof conversationAPI !== 'undefined' && conversationAPI.getSessionId) {
+            form.append('session_id', conversationAPI.getSessionId() || '');
+        }
+        if (typeof conversationAPI !== 'undefined' && conversationAPI.getPatientToken) {
+            form.append('patient_token', conversationAPI.getPatientToken() || '');
+        }
+
+        const resp = await fetch(appUrl('/api/transcribe'), { method: 'POST', body: form, signal });
+        if (!resp.ok) throw new Error(`transcribe ${resp.status}`);
+        const { transcript, skip_phrase: skipPhrase } = await resp.json();
+        return { text: (transcript || '').trim(), skipPhrase: Boolean(skipPhrase), audioBytes };
     }
 
     _onVADMisfire() {
@@ -365,6 +410,7 @@ class SpeechManager {
 
     _abortListening(snapshot = {}) {
         if (this._vadReady && this._vad) this._vad.pause();
+        this._dropEarlyTranscript();
         this._audioChunks = [];
         this.turnManager.reset();
         this.recordEvent('listening_aborted', snapshot);
@@ -381,12 +427,11 @@ class SpeechManager {
         this._transcribing = true;
         if (this._vadReady && this._vad) this._vad.pause();
 
-        const totalLength = this._audioChunks.reduce((sum, a) => sum + a.length, 0);
-        const merged = new Float32Array(totalLength);
-        let off = 0;
-        for (const chunk of this._audioChunks) { merged.set(chunk, off); off += chunk.length; }
+        const chunks = this._audioChunks;
         this._audioChunks = [];
-        const audioDurationMs = Math.round(totalLength / 16);
+        const early = this._early; // always covers exactly these chunks
+        this._early = null;
+        const audioDurationMs = Math.round(chunks.reduce((sum, a) => sum + a.length, 0) / 16);
 
         const transcribeStartedAt = performance.now();
         const baseMetadata = {
@@ -403,25 +448,8 @@ class SpeechManager {
         this.recordEvent('transcribe_started', baseMetadata);
         this._emit('transcribing', {});
         try {
-            const wav = float32ToWav(merged);
-            const audioBytes = wav.size || 0;
-            if (audioBytes > 10 * 1024 * 1024) {
-                throw new Error('audio_too_large');
-            }
-            const form = new FormData();
-            form.append('audio', wav, 'audio.wav');
-            form.append('language', this.lang.split('-')[0]);
-            if (typeof conversationAPI !== 'undefined' && conversationAPI.getSessionId) {
-                form.append('session_id', conversationAPI.getSessionId() || '');
-            }
-            if (typeof conversationAPI !== 'undefined' && conversationAPI.getPatientToken) {
-                form.append('patient_token', conversationAPI.getPatientToken() || '');
-            }
-
-            const resp = await fetch(appUrl('/api/transcribe'), { method: 'POST', body: form });
-            if (!resp.ok) throw new Error(`transcribe ${resp.status}`);
-            const { transcript } = await resp.json();
-            const text = (transcript || '').trim();
+            const { text, skipPhrase, audioBytes } = (early && await early.promise)
+                || await this._requestTranscript(chunks);
 
             this.recordEvent('transcribe_ended', {
                 ...baseMetadata,
@@ -437,9 +465,10 @@ class SpeechManager {
                 audio_bytes: audioBytes,
                 transcribe_result: text ? 'transcript' : 'empty_transcript'
             });
+            this._endTranscribing();
             if (text && this.turnManager.getState() === TurnState.USER_SPEAKING) {
                 this.turnManager.endUserTurn();
-                this._emit('complete', { transcript: text });
+                this._emit('complete', { transcript: text, skipPhrase });
             } else {
                 this.turnManager.reset();
                 this._emit('empty', { reason: 'empty_transcript', finalization });
@@ -452,12 +481,16 @@ class SpeechManager {
                 error_message: err?.message || 'Transcription failed',
                 transcribe_result: 'failed'
             });
+            this._endTranscribing();
             this.turnManager.reset();
             this._emit('empty', { reason: err?.message || 'transcribe_failed', finalization });
-        } finally {
-            this._transcribing = false;
-            this._finalizer.reset();
         }
+    }
+
+    /** Must run before 'empty' is emitted: that restarts listening, and a later reset would kill it. */
+    _endTranscribing() {
+        this._transcribing = false;
+        this._finalizer.reset();
     }
 
     setLanguage(langCode) {
@@ -498,6 +531,7 @@ class SpeechManager {
             return false;
         }
 
+        this._dropEarlyTranscript();
         this._audioChunks = [];
         this._transcribing = false;
         this._speechDetectedCount = 0;
@@ -521,11 +555,18 @@ class SpeechManager {
         }
     }
 
+    /** [first sentence, rest] so the avatar can start sooner; [text] when splitting would not help. */
+    _speechParts(text) {
+        const match = text.match(/^(.+?[.!?])\s+(.+)$/s);
+        const split = canSpeakFiller() && match && match[1].length >= SPLIT_SPEECH_MIN_CHARS;
+        return split ? [match[1], match[2]] : [text];
+    }
+
     /**
-     * Speak text and resolve when LUDI has finished. afterFiller: a backchannel phrase may still be
-     * playing, so ignore any "talk ended" that arrives before this reply's own audio has started.
+     * Speak text and resolve when LUDI has finished. "Talk ended" also fires in any gap between queued
+     * audios (a wait phrase, then the parts of the reply), so it only counts once none is left to start.
      */
-    speak(text, { afterFiller = false } = {}) {
+    speak(text) {
         if (!text) return Promise.resolve();
         if (!this.turnManager.startSystemTurn()) {
             return Promise.reject(new Error('Cannot speak now'));
@@ -538,10 +579,10 @@ class SpeechManager {
         this._emit('speakStart', { text });
 
         return new Promise((resolve) => {
-            let replyStarted = !afterFiller;
-            const onAudioStart = () => { replyStarted = true; };
-            const onEnd = () => {
-                if (!replyStarted) return;
+            let giveUpTimer = null;
+            const finish = () => {
+                clearTimeout(giveUpTimer);
+                window.sitePalWaiting = 0;
                 document.removeEventListener('sitePalAudioStarted', onAudioStart);
                 document.removeEventListener('sitePalTalkEnded', onEnd);
                 this._speakEndTime = performance.now();
@@ -552,9 +593,18 @@ class SpeechManager {
                     resolve();
                 }, 400);
             };
+            const onAudioStart = () => clearTimeout(giveUpTimer);
+            const onEnd = () => {
+                clearTimeout(giveUpTimer);
+                if (window.sitePalWaiting > 0) {
+                    giveUpTimer = setTimeout(finish, QUEUED_SPEECH_TIMEOUT_MS);
+                } else {
+                    finish();
+                }
+            };
             document.addEventListener('sitePalAudioStarted', onAudioStart);
             document.addEventListener('sitePalTalkEnded', onEnd);
-            speakText(text);
+            this._speechParts(text).forEach(part => speakText(part));
         });
     }
 
@@ -601,8 +651,6 @@ class SpeechManager {
         if (typeof stopSpeakText === 'function') {
             try { stopSpeakText(); } catch (_) {}
         }
-        // A forced stop must also release a reply still waiting behind a backchannel phrase.
-        document.dispatchEvent(new Event('sitePalAudioStarted'));
         document.dispatchEvent(new Event('sitePalTalkEnded'));
     }
 

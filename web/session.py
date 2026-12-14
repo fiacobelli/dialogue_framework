@@ -13,6 +13,7 @@ from .config import (
     AZURE_OPENAI_API_KEY,
     AZURE_OPENAI_BASE_URL,
     GROQ_API_KEY,
+    INTERVIEW_REASONING_EFFORT,
     KB_FILE,
     LLM_FALLBACK_MODEL,
     LLM_MODEL,
@@ -40,7 +41,8 @@ def create_session(session_id: str) -> dict:
         if LLM_FALLBACK_MODEL:
             provider_kwargs['fallback_model'] = LLM_FALLBACK_MODEL
     elif provider_name == 'azure_openai':
-        provider_kwargs.update(api_key=AZURE_OPENAI_API_KEY, base_url=AZURE_OPENAI_BASE_URL)
+        provider_kwargs.update(api_key=AZURE_OPENAI_API_KEY, base_url=AZURE_OPENAI_BASE_URL,
+                               reasoning_effort=INTERVIEW_REASONING_EFFORT)
     provider = get_provider(provider_name, **provider_kwargs)
 
     nlu = NLUWeb(info_state, provider)

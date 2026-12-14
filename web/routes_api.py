@@ -9,7 +9,7 @@ import uuid
 
 from strings import MSG
 from .config import AVATAR_PROFILES, WELCOME_BACK, DEFAULT_AVATAR_ID, MAX_PHOTOS, avatar_profile_for
-from .i18n import supported_lang
+from .i18n import supported_lang, tr
 from .session import create_session
 from .session_store import ensure_session, get_session, persist_session_state, set_session
 from .interview_state import progress_snapshot
@@ -38,7 +38,7 @@ def _turn_meta(data: dict) -> dict:
         'skip_requested': data.get('skip_requested', False),
         'tts_duration_ms': data.get('tts_duration_ms'),
         'events': data.get('events', []),
-        'backchannel': str(data.get('backchannel') or '')[:60],
+        'backchannel': str(data.get('backchannel') or '')[:160],
     }
 
 
@@ -336,10 +336,16 @@ def chat():
 
     persist_session_state(session_id, s)
 
+    # Only main questions get a wait phrase; follow-ups and the crisis message do not.
+    wait_phrase = ''
+    if state.get('awaiting') == 'main_answer' and task.get('type') != 'safety_response':
+        wait_phrase = tr(step.get('wait_phrase', ''), info_state.user.query('language'))
+
     return jsonify({
         'prompt': prompt,
         'phase': phase,
         'done': done,
+        'wait_phrase': wait_phrase,
         'progress': _progress(info_state, phase),
         'expected_answer_kind': (context.get('outgoing_turn') or {}).get('expected_answer_kind'),
     })

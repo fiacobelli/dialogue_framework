@@ -5,6 +5,8 @@ from unittest.mock import Mock, patch
 from flask import Flask
 
 from web import routes_transcribe
+from web.i18n import tr
+from web.interview_flow_config import INTERVIEW_STEPS
 
 
 class TranscriptionUploadTests(unittest.TestCase):
@@ -13,9 +15,9 @@ class TranscriptionUploadTests(unittest.TestCase):
         app.register_blueprint(routes_transcribe.transcribe_bp)
         self.client = app.test_client()
 
-    def _post_audio(self, size):
+    def _post_audio(self, size, text='transcribed answer'):
         response = Mock()
-        response.json.return_value = {'text': 'transcribed answer'}
+        response.json.return_value = {'text': text}
         with (
             patch.object(routes_transcribe, 'GROQ_API_KEY', 'test-key'),
             patch.object(routes_transcribe, 'ensure_session', return_value=True),
@@ -40,6 +42,22 @@ class TranscriptionUploadTests(unittest.TestCase):
 
         self.assertEqual(result.status_code, 413)
         groq_post.assert_not_called()
+
+    def test_wait_phrase_is_skipped_unless_it_is_a_real_answer(self):
+        for text, skip in [
+            ('My wife and two sons.', False), ('No.', False), ('Hace dos años.', False),
+            ('Can you repeat the question?', True), ("I'd rather not say.", True),
+            ('I want to kill myself', True), ('¿Puede repetir la pregunta?', True),
+        ]:
+            with self.subTest(text=text):
+                result, _post = self._post_audio(10, text)
+                self.assertEqual(result.get_json()['skip_phrase'], skip)
+
+    def test_every_main_question_has_a_translated_wait_phrase(self):
+        for step in INTERVIEW_STEPS:
+            spanish = tr(step['wait_phrase'], 'es')
+            self.assertNotEqual(spanish, step['wait_phrase'])
+            self.assertLessEqual(max(len(spanish), len(step['wait_phrase'])), 100)
 
 
 if __name__ == '__main__':

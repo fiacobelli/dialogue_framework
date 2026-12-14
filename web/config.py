@@ -78,6 +78,8 @@ AZURE_OPENAI_BASE_URL = config(
     default='https://luc-research-ai-resource.services.ai.azure.com/openai/v1/',
 )
 AZURE_OPENAI_API_KEY = config('AZURE_OPENAI_API_KEY', default='')
+# How long the model thinks before an interview reply (low, medium, high). Page writing uses the model default.
+INTERVIEW_REASONING_EFFORT = config('INTERVIEW_REASONING_EFFORT', default='low')
 LLM_ERROR_MESSAGE = "I'm having trouble responding right now."
 
 # Provider + model. One model serves both the interview turns and the one-shot

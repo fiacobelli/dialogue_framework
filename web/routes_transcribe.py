@@ -8,6 +8,7 @@ from flask import Blueprint, jsonify, request
 import requests as http_requests
 
 from .config import GROQ_API_KEY, GROQ_WHISPER_URL
+from .interview_state import _crisis_detected, is_decline_answer, is_repeat_request
 from .patient_auth import is_patient_authorized
 from .session_store import ensure_session, get_session
 
@@ -52,7 +53,10 @@ def transcribe_audio():
         )
         resp.raise_for_status()
         transcript = resp.json().get('text', '').strip()
-        return jsonify({'transcript': transcript})
+        # LUDI's wait phrase only fits a real answer (see wait_phrase in interview_flow_config.py).
+        skip_phrase = (_crisis_detected(transcript) or is_repeat_request(transcript)
+                       or is_decline_answer(transcript))
+        return jsonify({'transcript': transcript, 'skip_phrase': skip_phrase})
     except Exception as exc:
         logger.warning('transcribe_error session_id=%s error=%s', session_id, exc)
         return jsonify({'error': 'transcribe_failed'}), 502

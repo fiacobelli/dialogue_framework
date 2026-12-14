@@ -64,8 +64,17 @@
             document.dispatchEvent(new Event('sitePalTalkEnded'));
         }
 
-        // Fired for each audio SitePal plays (including queued ones); see SpeechManager.speak afterFiller.
+        // Fired for each audio SitePal plays (including queued ones). sitePalWaiting counts audios that
+        // were requested but have not started, so SpeechManager.speak knows when the last one has ended.
+        window.sitePalWaiting = 0;
+        window.sitePalCancelled = 0; // still queued when speech was stopped: silenced as they start
         function vh_audioStarted() {
+            if (window.sitePalCancelled > 0) {
+                window.sitePalCancelled -= 1;
+                silencePlayingAudio();
+                return;
+            }
+            window.sitePalWaiting = Math.max(0, window.sitePalWaiting - 1);
             document.dispatchEvent(new Event('sitePalAudioStarted'));
         }
 
@@ -75,7 +84,7 @@
         }
 
         function speakFillerText(text) {
-            if (canSpeakFiller()) sayText(text, voice, language, engine);
+            if (canSpeakFiller()) speakText(text);
         }
 
         function preloadFillerText(text) {
@@ -84,6 +93,7 @@
 
         function speakText(text) {
             if (window.sitePalReady && typeof sayText === 'function') {
+                window.sitePalWaiting += 1;
                 sayText(text, voice, language, engine);
             } else {
                 const utterance = new SpeechSynthesisUtterance(text);
@@ -99,6 +109,18 @@
         }
 
         function stopSpeakText() {
+            window.sitePalCancelled += window.sitePalWaiting;
+            window.sitePalWaiting = 0;
+            silencePlayingAudio();
+            if (!window.sitePalReady && window.speechSynthesis) {
+                try {
+                    window.speechSynthesis.pause();
+                    window.speechSynthesis.cancel();
+                } catch (_) {}
+            }
+        }
+
+        function silencePlayingAudio() {
             window._playingAudioEls.forEach(el => {
                 try {
                     el.volume = 0;
@@ -111,12 +133,6 @@
                 } catch (_) {}
             });
             window._playingAudioEls.clear();
-            if (!window.sitePalReady && window.speechSynthesis) {
-                try {
-                    window.speechSynthesis.pause();
-                    window.speechSynthesis.cancel();
-                } catch (_) {}
-            }
         }
     </script>
 </head>
