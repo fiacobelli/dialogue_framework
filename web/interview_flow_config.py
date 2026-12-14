@@ -1,5 +1,8 @@
 """Static configuration for the donor-story interview flow."""
 
+# Said after the patient gives their name, while the reply is prepared.
+NAME_WAIT_PHRASE = "It's nice to meet you. I'm glad you're here today."
+
 # wait_phrase: what LUDI says right after the answer to that main question, while the reply is prepared.
 # It is spoken whatever the answer was, so it must fit the whole range. Two short sentences
 # (about 4 seconds, under 100 characters) last until the reply is usually ready.

@@ -44,8 +44,13 @@ class TurnFinalizer {
         this.reset();
         // Per-turn silence wait after speech (shorter for yes/no questions)
         this.graceMs = options.postSpeechGraceMs ?? this.config.postSpeechGraceMs;
-        this.state = TurnFinalizerState.WAITING_FOR_SPEECH;
         this.startedAt = this._now();
+        this._waitForSpeech();
+    }
+
+    _waitForSpeech() {
+        this.state = TurnFinalizerState.WAITING_FOR_SPEECH;
+        this._clearTimers();
         this._schedule(this.config.idlePromptMs, () => this._idlePrompt());
         this._schedule(this.config.maxWaitForSpeechMs, () => this.abort('max_wait_for_speech'));
     }
@@ -62,6 +67,21 @@ class TurnFinalizer {
         this.segmentCount += 1;
         this.speechDurationMs += Math.max(0, Math.round(audioDurationMs || 0));
         this.lastSpeechEndAt = this._now();
+        this._waitForMoreSpeech();
+    }
+
+    /** What sounded like speech was only a short noise: restart the wait that speechStart() stopped. */
+    speechMisfire() {
+        if (this.state !== TurnFinalizerState.CAPTURING) return;
+        if (this.segmentCount > 0) {
+            this._waitForMoreSpeech();
+        } else {
+            this.firstSpeechAt = null;
+            this._waitForSpeech();
+        }
+    }
+
+    _waitForMoreSpeech() {
         this.state = TurnFinalizerState.POST_SPEECH_PAUSE;
         this._clearTimers();
 

@@ -60,7 +60,8 @@ class ConversationAPI {
             phase: data.phase,
             prompt: data.prompt,
             progress: data.progress,
-            expected_answer_kind: data.expected_answer_kind
+            expected_answer_kind: data.expected_answer_kind,
+            wait_phrase: data.wait_phrase
         };
     }
 

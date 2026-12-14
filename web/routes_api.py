@@ -10,6 +10,7 @@ import uuid
 from strings import MSG
 from .config import AVATAR_PROFILES, WELCOME_BACK, DEFAULT_AVATAR_ID, MAX_PHOTOS, avatar_profile_for
 from .i18n import supported_lang, tr
+from .interview_flow_config import NAME_WAIT_PHRASE
 from .session import create_session
 from .session_store import ensure_session, get_session, persist_session_state, set_session
 from .interview_state import progress_snapshot
@@ -251,6 +252,7 @@ def new_session():
         'progress': _progress(info_state, phase),
         'patient_token': patient_token,
         'expected_answer_kind': 'name',
+        'wait_phrase': tr(NAME_WAIT_PHRASE, lang),
     })
 
 

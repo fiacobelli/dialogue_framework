@@ -55,12 +55,12 @@ class App {
     _setupSpeechHandlers() {
         speechManager.on('transcript', ({ full }) => ui.showTranscript(full, false));
 
-        speechManager.on('complete', async ({ transcript, skipPhrase }) => {
+        speechManager.on('complete', async ({ transcript, skipPhrase, declined }) => {
             if (dictation.active) return;
             this._emptyCount = 0;
             ui.showTranscript(transcript, false);
-            // After a main question LUDI says a short phrase while the reply is prepared (Backchannel.js).
-            const phrase = skipPhrase ? '' : backchannel.say();
+            // LUDI says a short phrase while the reply is prepared (Backchannel.js).
+            const phrase = skipPhrase ? '' : backchannel.say({ declined });
             await this._processUserInput(transcript, 'voice', phrase ? { backchannel: phrase } : {});
         });
 
@@ -289,6 +289,7 @@ class App {
             this._paused = false;
             this._lastSpokenText = data.prompt;
             speechManager.setExpectedAnswer(data.expected_answer_kind);
+            backchannel.set(data.wait_phrase);
             this._startupReady = true;
             ui.updateProgress(data.progress);
             ui.clearMessage();
@@ -375,7 +376,7 @@ class App {
             document.getElementById('restartRow').style.display = 'block';
             ui.setStatus('');
             const greeting = speechManager.speak(this._lastSpokenText);
-            backchannel.preloadHolds();
+            backchannel.preloadShared();
             await greeting;
         } catch (err) {
             console.error('Failed to begin interview:', err, {

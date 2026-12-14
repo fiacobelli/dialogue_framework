@@ -20,6 +20,8 @@ const TURN_MAX_WAIT_FOR_SPEECH_MS = 65000;
 // Said when a wait phrase has ended and the reply is still not ready after this much more silence.
 const HOLD_PHRASES = ["I'm just thinking about what you told me.", "Thank you for your patience. I'm almost ready."];
 const HOLD_DELAY_MS = 800;
+// Said instead of the question's phrase when the patient would rather not answer or has no more to add.
+const DECLINE_PHRASE = "That's okay. We can leave it there.";
 
 // LUDI's first sentence is sent to the avatar on its own when it is at least this long: it loads about
 // 1-2 s faster than the whole reply, and the rest loads while it plays.

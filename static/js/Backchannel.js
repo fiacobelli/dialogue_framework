@@ -17,9 +17,9 @@ class Backchannel {
         document.addEventListener('sitePalTalkEnded', () => this._scheduleHold());
     }
 
-    /** Load the holding phrases once, in the chosen voice. */
-    preloadHolds() {
-        HOLD_PHRASES.forEach(text => preloadFillerText(T(text)));
+    /** Load the phrases that are the same for every question once, in the chosen voice. */
+    preloadShared() {
+        [...HOLD_PHRASES, DECLINE_PHRASE].forEach(text => preloadFillerText(T(text)));
     }
 
     /** Phrase for the question being asked ('' for none). Loaded now so it plays instantly later. */
@@ -29,11 +29,13 @@ class Backchannel {
     }
 
     /** Say it. Returns the phrase (sent with the answer so the reply does not repeat it), or ''. */
-    say() {
-        const phrase = this._phrase;
-        if (!phrase || !canSpeakFiller()) return '';
+    say({ declined = false } = {}) {
+        if (!this._phrase || !canSpeakFiller()) return '';
+        const phrase = declined ? T(DECLINE_PHRASE) : this._phrase;
         this._phrase = '';
-        this._holds = HOLD_PHRASES.slice();
+        // "Thinking about what you told me" only fits a story answer.
+        const storyAnswer = !declined && !SHORT_ANSWER_KINDS.includes(speechManager.getExpectedAnswer());
+        this._holds = storyAnswer ? HOLD_PHRASES.slice() : HOLD_PHRASES.slice(1);
         this._play(phrase);
         return phrase;
     }

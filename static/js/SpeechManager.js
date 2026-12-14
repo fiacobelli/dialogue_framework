@@ -409,12 +409,13 @@ class SpeechManager {
 
         const resp = await fetch(appUrl('/api/transcribe'), { method: 'POST', body: form, signal });
         if (!resp.ok) throw new Error(`transcribe ${resp.status}`);
-        const { transcript, skip_phrase: skipPhrase } = await resp.json();
-        return { text: (transcript || '').trim(), skipPhrase: Boolean(skipPhrase), audioBytes };
+        const { transcript, skip_phrase: skipPhrase, declined } = await resp.json();
+        return { text: (transcript || '').trim(), skipPhrase: Boolean(skipPhrase), declined: Boolean(declined), audioBytes };
     }
 
     _onVADMisfire() {
         this.recordEvent('vad_misfire');
+        this._finalizer.speechMisfire();
     }
 
     _onTurnIdlePrompt(snapshot) {
@@ -473,7 +474,7 @@ class SpeechManager {
         this.recordEvent('transcribe_started', baseMetadata);
         this._emit('transcribing', {});
         try {
-            const { text, skipPhrase, audioBytes } = (early && await early.promise)
+            const { text, skipPhrase, declined, audioBytes } = (early && await early.promise)
                 || await this._requestTranscript(chunks);
 
             this.recordEvent('transcribe_ended', {
@@ -493,7 +494,7 @@ class SpeechManager {
             this._endTranscribing();
             if (text && this.turnManager.getState() === TurnState.USER_SPEAKING) {
                 this.turnManager.endUserTurn();
-                this._emit('complete', { transcript: text, skipPhrase });
+                this._emit('complete', { transcript: text, skipPhrase, declined });
             } else {
                 this.turnManager.reset();
                 this._emit('empty', { reason: 'empty_transcript', finalization });

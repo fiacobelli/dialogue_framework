@@ -49,16 +49,21 @@ class TranscriptionUploadTests(unittest.TestCase):
     def test_wait_phrase_is_skipped_unless_it_is_a_real_answer(self):
         for text, skip in [
             ('My wife and two sons.', False), ('No.', False), ('Hace dos años.', False),
-            ('Can you repeat the question?', True), ("I'd rather not say.", True),
+            ('Can you repeat the question?', True),
             ('I want to kill myself', True), ('¿Puede repetir la pregunta?', True),
         ]:
             with self.subTest(text=text):
                 result, _post = self._post_audio(10, text)
                 self.assertEqual(result.get_json()['skip_phrase'], skip)
 
-    def test_no_to_a_follow_up_gets_no_phrase(self):
-        result, _post = self._post_audio(10, 'No.', awaiting='followup_answer')
-        self.assertTrue(result.get_json()['skip_phrase'])
+    def test_declined_answers_are_flagged(self):
+        for text, awaiting, declined in [
+            ('No.', 'followup_answer', True), ("I'd rather not say.", 'main_answer', True),
+            ('No.', 'main_answer', False), ('Prefiero no contestar.', 'main_answer', True),
+        ]:
+            with self.subTest(text=text, awaiting=awaiting):
+                result, _post = self._post_audio(10, text, awaiting=awaiting)
+                self.assertEqual(result.get_json()['declined'], declined)
 
     def test_follow_up_phrases_are_translated_and_follow_the_count(self):
         for step in INTERVIEW_STEPS:
