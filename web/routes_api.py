@@ -19,6 +19,7 @@ from . import database as db
 from .patient_auth import issue_patient_token, is_patient_authorized
 from .structured_logging import log_event
 from .interview_stream import streaming_response
+from .interview_prefetch import start_prefetch
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 logger = logging.getLogger(__name__)
@@ -248,6 +249,23 @@ def new_session():
 def get_avatars():
     """Return available avatar profiles."""
     return jsonify(AVATAR_PROFILES)
+
+
+@api_bp.route('/chat/prefetch', methods=['POST'])
+def chat_prefetch():
+    """Start the model reply during the listening pause; nothing is saved (interview_prefetch.py)."""
+    data = request.json or {}
+    session_id = data.get('session_id')
+    if not session_id or not ensure_session(session_id):
+        return jsonify({'error': 'Invalid session'}), 400
+    s = get_session(session_id)
+    if not is_patient_authorized(s['info_state'], data):
+        return jsonify({'error': 'unauthorized_session'}), 403
+    lock = s.get('_chat_lock')
+    if lock and lock.locked():
+        return jsonify({'started': False})
+    user_input = str(data.get('input') or '').strip()
+    return jsonify({'started': start_prefetch(s, user_input, _turn_meta(data))})
 
 
 @api_bp.route('/chat', methods=['POST'])

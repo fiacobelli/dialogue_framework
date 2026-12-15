@@ -56,6 +56,14 @@ class App {
     _setupSpeechHandlers() {
         speechManager.on('transcript', ({ full }) => ui.showTranscript(full, false));
 
+        // Start the reply during the listening pause; the server drops it if the patient goes on.
+        speechManager.on('earlyTranscript', ({ text, skipPhrase, declined }) => {
+            if (dictation.active || skipPhrase || STREAM_REPLIES || this._replyPending) return;
+            const word = backchannel.decide({ declined });
+            speechManager.recordEvent('prefetch_sent', { words: text.split(/\s+/).length });
+            conversationAPI.prefetch(text, word ? { backchannel: word } : {}).catch(() => {});
+        });
+
         speechManager.on('complete', async ({ transcript, skipPhrase, declined }) => {
             if (dictation.active) return;
             this._emptyCount = 0;

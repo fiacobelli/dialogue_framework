@@ -64,6 +64,16 @@ class ConversationAPI {
         };
     }
 
+    /** Start the reply to an answer the patient may still be finishing (nothing is saved). */
+    async prefetch(text, metadata = {}) {
+        if (!this.sessionId) return;
+        await fetch(this._url('/api/chat/prefetch'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(this._authPayload({ input: text, ...metadata }))
+        });
+    }
+
     /** Send user message and get response. */
     async sendMessage(text, metadata = {}, onAcknowledgement = null) {
         if (!this.sessionId) throw new Error('No active session');

@@ -380,7 +380,12 @@ class SpeechManager {
         const controller = new AbortController();
         const promise = this._requestTranscript(this._audioChunks, controller.signal)
             .catch(() => null); // failed or aborted: the final request tries again
-        this._early = { controller, promise };
+        const early = { controller, promise };
+        this._early = early;
+        // Still waiting to see if the patient goes on: App starts the reply early (prefetch).
+        promise.then(result => {
+            if (result?.text && this._early === early) this._emit('earlyTranscript', result);
+        });
     }
 
     _dropEarlyTranscript() {

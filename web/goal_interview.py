@@ -10,6 +10,7 @@ in interview_flow_config.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -20,7 +21,7 @@ from typing import Any
 
 from goal import Goal
 from strings import MSG, BELSTR
-from .config import LANGUAGE_NAMES
+from .config import LANGUAGE_NAMES, PREFETCH_WAIT_SECONDS
 from .i18n import tr
 from .interview_stream import complete_acknowledgement
 from .interview_flow_config import (
@@ -377,10 +378,72 @@ def emit(msg, info_state, state, previous_state, answered_turn, task_type, decis
     return reply
 
 
+def build_model_request(state: dict, history: list, user_input: str, turn_meta: dict, language: str,
+                        avatar: str, system_prompt: str) -> tuple[list, str, bool]:
+    """Everything the model is sent for this answer: (history, prompt, can_probe). Changes no state."""
+    awaiting = state.get('awaiting')
+    step = current_step(state)
+    can_probe = _can_probe(state, awaiting, step, user_input)
+    prompt = system_prompt.replace('{avatar_name}', avatar) + '\n\n' + build_turn_directive(
+        instruction_for(state, awaiting, step, can_probe=can_probe, lang=language), offer_followup=can_probe)
+    if language != 'en':
+        prompt += f"\n\nIMPORTANT: Respond entirely in {LANGUAGE_NAMES.get(language, 'English')}."
+    if turn_meta.get('backchannel'):
+        prompt += '\n\n' + BACKCHANNEL_DIRECTIVE.format(phrase=turn_meta['backchannel'])
+    store_user = bool(user_input) and not turn_meta.get('no_response')
+    llm_history = history + ([{'role': 'user', 'content': user_input}] if store_user else [])
+    return llm_history, prompt, can_probe
+
+
+def model_request_key(llm_history: list, prompt: str) -> str:
+    """A prefetched reply is reused only for exactly the same request."""
+    return hashlib.sha256(json.dumps([llm_history, prompt], ensure_ascii=False).encode()).hexdigest()
+
+
+def call_model(llm, llm_history: list, prompt: str, can_probe: bool, session_id: str, on_delta=None) -> dict:
+    """Ask the model, and once more if the reply is not valid JSON. Changes no state."""
+    if on_delta:
+        raw = llm.generate_stream(llm_history, prompt, json_mode=True, on_delta=on_delta)
+    else:
+        raw = llm.generate(llm_history, prompt, json_mode=True)
+    _log(session_id, f"LLM_RAW: {raw[:600]}")
+    turn = validate_turn(parse_turn(raw))
+    if not _probe_contract_valid(turn, can_probe):
+        raw = llm.generate(
+            llm_history,
+            prompt + '\n\nReturn ONLY the JSON object described above. If needs_followup is true, followup_question must contain one actual question.',
+            json_mode=True,
+        )
+        _log(session_id, f"LLM_RAW_RETRY: {raw[:600]}")
+        turn = validate_turn(parse_turn(raw))
+    return turn
+
+
+def _prefetched_turn(prefetch: tuple | None, key: str, session_id: str) -> dict | None:
+    """The model reply started early for exactly this request, or None (then the model is asked now)."""
+    if not prefetch:
+        return None
+    prefetch_key, future, started = prefetch
+    if prefetch_key != key:
+        _log(session_id, "PREFETCH: miss (the answer or context changed)")
+        return None
+    waited = time.perf_counter()
+    try:
+        turn = future.result(timeout=PREFETCH_WAIT_SECONDS)
+    except Exception as exc:
+        _log(session_id, f"PREFETCH: failed ({exc}); asking the model now")
+        return None
+    now = time.perf_counter()
+    _log(session_id, f"PREFETCH: hit started_ms_before={int((waited - started) * 1000)} "
+                     f"waited_ms={int((now - waited) * 1000)}")
+    return dict(turn)
+
+
 def run_turn(msg: dict, info_state, llm, system_prompt: str) -> None:
     """Process one interview turn end to end and populate msg for routes_api."""
     msg.pop('_streamed_ack', None)
     msg.pop('_stream_ack_ms', None)
+    prefetch = msg.pop('_prefetch', None)  # started during the listening pause (interview_prefetch.py)
     history = info_state.user.query('conversation_history') or []
     user_input = msg.get(MSG.ORIG_TEXT, '')
     turn_meta = msg.get('turn_meta') or {}
@@ -448,17 +511,12 @@ def run_turn(msg: dict, info_state, llm, system_prompt: str) -> None:
 
     # ---- one LLM call (plain reply + name hint) ----
     if task_type is None:
-        can_probe = _can_probe(state, awaiting, step, user_input)
-        prompt = system_prompt.replace('{avatar_name}', avatar) + '\n\n' + build_turn_directive(
-            instruction_for(state, awaiting, step, can_probe=can_probe, lang=language), offer_followup=can_probe)
-        if language != 'en':
-            prompt += f"\n\nIMPORTANT: Respond entirely in {LANGUAGE_NAMES.get(language, 'English')}."
-        if turn_meta.get('backchannel'):
-            prompt += '\n\n' + BACKCHANNEL_DIRECTIVE.format(phrase=turn_meta['backchannel'])
-        llm_history = history + ([{'role': 'user', 'content': user_input}] if store_user else [])
+        llm_history, prompt, can_probe = build_model_request(
+            state, history, user_input, turn_meta, language, avatar, system_prompt)
         t0 = time.perf_counter()
+        turn = _prefetched_turn(prefetch, model_request_key(llm_history, prompt), session_id)
         send_ack = msg.get('_on_stream_ack')
-        if can_probe and callable(send_ack) and callable(getattr(llm, 'generate_stream', None)):
+        if turn is None and can_probe and callable(send_ack) and callable(getattr(llm, 'generate_stream', None)):
             buffered = ''
 
             def on_delta(delta):
@@ -472,19 +530,9 @@ def run_turn(msg: dict, info_state, llm, system_prompt: str) -> None:
                     msg['_stream_ack_ms'] = int((time.perf_counter() - t0) * 1000)
                     send_ack(ack)
 
-            raw = llm.generate_stream(llm_history, prompt, json_mode=True, on_delta=on_delta)
-        else:
-            raw = llm.generate(llm_history, prompt, json_mode=True)
-        _log(session_id, f"LLM_RAW: {raw[:600]}")
-        turn = validate_turn(parse_turn(raw))
-        if not _probe_contract_valid(turn, can_probe):
-            raw = llm.generate(
-                llm_history,
-                prompt + '\n\nReturn ONLY the JSON object described above. If needs_followup is true, followup_question must contain one actual question.',
-                json_mode=True,
-            )
-            _log(session_id, f"LLM_RAW_RETRY: {raw[:600]}")
-            turn = validate_turn(parse_turn(raw))
+            turn = call_model(llm, llm_history, prompt, can_probe, session_id, on_delta=on_delta)
+        elif turn is None:
+            turn = call_model(llm, llm_history, prompt, can_probe, session_id)
         if can_probe and turn.get('valid') and turn.get('needs_followup') and not _text(turn.get('followup_question')):
             turn['followup_question'] = _fallback_followup_question(step, language)
         required_followup = _required_followup_question(step, user_input, language) if can_probe and awaiting == 'main_answer' else ''
