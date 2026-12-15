@@ -44,6 +44,7 @@ ALLOWED_EVENT_TYPES = {
     'mic_preflight_started',
     'mic_preflight_result',
     'backchannel_played',
+    'backchannel_word_dropped',
     'prefetch_sent',
     'reply_audio_started',
     'reply_audio_error',
@@ -82,6 +83,7 @@ ALLOWED_EVENT_METADATA = {
     'error_name',
     'error_message',
     'phrase',
+    'gesture',
 }
 
 

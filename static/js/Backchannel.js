@@ -10,6 +10,7 @@ class Backchannel {
         this._reactedLastTurn = false;
         this._lastWord = '';
         this._choice = null; // this turn's reaction, chosen once (decide) and played once (say)
+        this._pendingWord = ''; // a word waiting for its gesture
         this._timers = [];
     }
 
@@ -50,6 +51,8 @@ class Backchannel {
 
     /** The reply is here (or the wait is over): cancel anything still to come. */
     stop() {
+        if (this._pendingWord) speechManager.recordEvent('backchannel_word_dropped', { phrase: this._pendingWord });
+        this._pendingWord = '';
         this._timers.forEach(clearTimeout);
         this._timers = [];
     }
@@ -72,23 +75,31 @@ class Backchannel {
     }
 
     _play(word, gesture) {
-        speechManager.recordEvent('backchannel_played', { phrase: word, gesture });
-        if (gesture) this._gesture(gesture);
-        if (word && gesture) this._later(BACKCHANNEL_WORD_DELAY_MS, () => speakFillerText(word));
-        else if (word) speakFillerText(word);
+        const shown = gesture ? this._gesture(gesture) : '';
+        speechManager.recordEvent('backchannel_played', { phrase: word, gesture: shown });
+        if (word && gesture) {
+            this._pendingWord = word; // stop() records it as dropped if the reply comes first
+            this._later(BACKCHANNEL_WORD_DELAY_MS, () => {
+                this._pendingWord = '';
+                speakFillerText(word);
+            });
+        } else if (word) speakFillerText(word);
     }
 
+    /** Returns the gesture actually shown ('' if none could be). */
     _gesture(name) {
         const canExpress = typeof setFacialExpression === 'function' && typeof is3D === 'function' && is3D();
         const g = BACKCHANNEL_GESTURES[name];
         if (g.expression && canExpress) {
             setFacialExpression(g.expression, g.amplitude, g.seconds);
-            return;
+            return name;
         }
-        const gaze = g.expression ? BACKCHANNEL_GESTURES.nod : g; // 2D avatar: nod instead of eyebrows
-        if (typeof setGaze !== 'function') return;
+        const shown = g.expression ? 'nod' : name; // 2D avatar: nod instead of eyebrows
+        const gaze = BACKCHANNEL_GESTURES[shown];
+        if (typeof setGaze !== 'function') return '';
         setGaze(gaze.degrees, 1, gaze.amplitude);
         this._later(gaze.holdMs, () => typeof recenter === 'function' && recenter());
+        return shown;
     }
 
     _later(ms, fn) {
