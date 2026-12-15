@@ -60,7 +60,7 @@ class App {
         speechManager.on('earlyTranscript', ({ text, skipPhrase }) => {
             if (dictation.active || skipPhrase || this._replyPending) return;
             const word = backchannel.decide();
-            speechManager.recordEvent('prefetch_sent', { words: text.split(/\s+/).length });
+            speechManager.recordEvent('prefetch_sent', { transcript_words: text.split(/\s+/).length });
             conversationAPI.prefetch(text, word ? { backchannel: word } : {}).catch(() => {});
         });
 
@@ -634,8 +634,6 @@ class App {
                 turnManager.reset();
                 return;
             }
-
-            if (this._paused || this._agentPaused) return;
 
             if (data.phase === 'PHOTOS') {
                 this.conversationActive = false;

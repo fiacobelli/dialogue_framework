@@ -382,9 +382,10 @@ class SpeechManager {
             .catch(() => null); // failed or aborted: the final request tries again
         const early = { controller, promise };
         this._early = early;
-        // Still waiting to see if the patient goes on: App starts the reply early (prefetch).
+        // Only while the patient is still silent: App starts the reply early (prefetch).
         promise.then(result => {
-            if (result?.text && this._early === early) this._emit('earlyTranscript', result);
+            const stillSilent = this._finalizer.state === TurnFinalizerState.POST_SPEECH_PAUSE;
+            if (result?.text && this._early === early && stillSilent) this._emit('earlyTranscript', result);
         });
     }
 
