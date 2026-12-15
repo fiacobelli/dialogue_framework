@@ -18,7 +18,6 @@ from . import microsite
 from . import database as db
 from .patient_auth import issue_patient_token, is_patient_authorized
 from .structured_logging import log_event
-from .interview_stream import streaming_response
 from .interview_prefetch import start_prefetch
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
@@ -288,24 +287,10 @@ def chat():
     lock = s.setdefault('_chat_lock', Lock())
     if not lock.acquire(blocking=False):
         return jsonify({'error': 'A reply is already being prepared.'}), 409
-    if data.get('stream_reply') is True:
-        return streaming_response(
-            lambda on_ack: _process_chat(s, session_id, nlu_input, turn_meta, on_ack),
-            lock.release,
-        )
     try:
-        return jsonify(_process_chat(s, session_id, nlu_input, turn_meta))
+        return jsonify(_process_chat_turn(s, session_id, nlu_input, turn_meta))
     finally:
         lock.release()
-
-
-def _process_chat(s, session_id, nlu_input, turn_meta, on_ack=None):
-    msg = s['msg']
-    msg['_on_stream_ack'] = on_ack
-    try:
-        return _process_chat_turn(s, session_id, nlu_input, turn_meta)
-    finally:
-        msg.pop('_on_stream_ack', None)
 
 
 def _process_chat_turn(s, session_id, nlu_input, turn_meta):
@@ -387,9 +372,6 @@ def _process_chat_turn(s, session_id, nlu_input, turn_meta):
         'done': done,
         'progress': _progress(info_state, phase),
         'expected_answer_kind': (context.get('outgoing_turn') or {}).get('expected_answer_kind'),
-        'streamed_ack': msg.get('_streamed_ack') or '',
-        'stream_ack_ms': msg.get('_stream_ack_ms'),
-        'llm_latency_ms': msg.get('llm_latency_ms'),
     }
 
 

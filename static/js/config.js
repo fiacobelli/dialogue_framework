@@ -2,8 +2,6 @@
 const URL_OPTIONS = new URLSearchParams(window.location.search);
 const LATENCY_SECONDS = Math.min(10, Math.max(1, parseFloat(URL_OPTIONS.get('latency')) || 3));
 const SHOW_HELPER_TEXT = URL_OPTIONS.get('text') === '1';
-// Opt-in trial until actual avatar playback has been checked on the target device.
-const STREAM_REPLIES = URL_OPTIONS.get('stream') === '1';
 // Show the settings in use in the address bar, so they are easy to see and change.
 URL_OPTIONS.set('lang', window.APP_LANG);
 URL_OPTIONS.set('latency', LATENCY_SECONDS);

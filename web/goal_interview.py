@@ -22,7 +22,6 @@ from goal import Goal
 from strings import MSG, BELSTR
 from .config import LANGUAGE_NAMES, PREFETCH_WAIT_SECONDS
 from .i18n import tr
-from .interview_stream import complete_acknowledgement
 from .interview_flow_config import (
     BACKCHANNEL_DIRECTIVE,
     FINAL_PHOTOS_PROMPT,
@@ -301,11 +300,6 @@ def emit(msg, info_state, state, previous_state, answered_turn, task_type, decis
         else:
             ack = ' '.join(s for s in re.split(r'(?<=[.!?])\s+', reply.strip()) if '?' not in s).strip()
             reply = f"{ack} {question}".strip() if ack else question
-    # An acknowledgement already offered to the client is committed: preserve it
-    # even if validation retried or code selected a fixed transition afterward.
-    streamed_ack = msg.get('_streamed_ack') or ''
-    if streamed_ack and not reply.startswith(streamed_ack):
-        reply = f'{streamed_ack} {reply}'.strip()
     state['last_task'] = task_type
     state['last_step_id'] = asked_step['id'] if asked_step else state.get('last_step_id')
     state['last_decision'] = decision
@@ -370,12 +364,9 @@ def model_request_key(llm_history: list, prompt: str) -> str:
     return hashlib.sha256(json.dumps([llm_history, prompt], ensure_ascii=False).encode()).hexdigest()
 
 
-def call_model(llm, llm_history: list, prompt: str, can_probe: bool, session_id: str, on_delta=None) -> dict:
+def call_model(llm, llm_history: list, prompt: str, can_probe: bool, session_id: str) -> dict:
     """Ask the model, and once more if the reply is not valid JSON. Changes no state."""
-    if on_delta:
-        raw = llm.generate_stream(llm_history, prompt, json_mode=True, on_delta=on_delta)
-    else:
-        raw = llm.generate(llm_history, prompt, json_mode=True)
+    raw = llm.generate(llm_history, prompt, json_mode=True)
     _log(session_id, f"LLM_RAW: {raw[:600]}")
     turn = validate_turn(parse_turn(raw))
     if not _probe_contract_valid(turn, can_probe):
@@ -411,8 +402,6 @@ def _prefetched_turn(prefetch: tuple | None, key: str, session_id: str) -> dict 
 
 def run_turn(msg: dict, info_state, llm, system_prompt: str) -> None:
     """Process one interview turn end to end and populate msg for routes_api."""
-    msg.pop('_streamed_ack', None)
-    msg.pop('_stream_ack_ms', None)
     prefetch = msg.pop('_prefetch', None)  # started during the listening pause (interview_prefetch.py)
     history = info_state.user.query('conversation_history') or []
     user_input = msg.get(MSG.ORIG_TEXT, '')
@@ -485,23 +474,7 @@ def run_turn(msg: dict, info_state, llm, system_prompt: str) -> None:
             state, history, user_input, turn_meta, language, avatar, system_prompt)
         t0 = time.perf_counter()
         turn = _prefetched_turn(prefetch, model_request_key(llm_history, prompt), session_id)
-        send_ack = msg.get('_on_stream_ack')
-        if turn is None and can_probe and callable(send_ack) and callable(getattr(llm, 'generate_stream', None)):
-            buffered = ''
-
-            def on_delta(delta):
-                nonlocal buffered
-                if msg.get('_streamed_ack'):
-                    return
-                buffered += delta
-                ack = complete_acknowledgement(buffered, user_input)
-                if ack:
-                    msg['_streamed_ack'] = ack
-                    msg['_stream_ack_ms'] = int((time.perf_counter() - t0) * 1000)
-                    send_ack(ack)
-
-            turn = call_model(llm, llm_history, prompt, can_probe, session_id, on_delta=on_delta)
-        elif turn is None:
+        if turn is None:
             turn = call_model(llm, llm_history, prompt, can_probe, session_id)
         if can_probe and turn.get('valid') and turn.get('needs_followup') and not _text(turn.get('followup_question')):
             turn['followup_question'] = _fallback_followup_question(step, language)
@@ -517,8 +490,6 @@ def run_turn(msg: dict, info_state, llm, system_prompt: str) -> None:
                 'needs_followup': False,
                 'followup_question': '',
             }
-        if msg.get('_streamed_ack'):
-            turn['ack'] = msg['_streamed_ack']
         needs_followup = can_probe and bool(turn.get('needs_followup')) and bool(_text(turn.get('followup_question')))
         if can_probe:
             if needs_followup:

@@ -44,8 +44,6 @@ ALLOWED_EVENT_TYPES = {
     'mic_preflight_started',
     'mic_preflight_result',
     'backchannel_played',
-    'stream_ack_received',
-    'stream_reply_received',
     'reply_audio_started',
     'reply_audio_error',
 }

@@ -107,36 +107,6 @@ class AzureOpenAIProvider:
             logger.warning("Azure OpenAI call failed for model %s: %s", self.model, exc)
             return LLM_ERROR_MESSAGE
 
-    def generate_stream(self, messages, system_prompt=None, *, on_delta, json_mode=False):
-        """Use the same request contract, returning only completed output text.
-
-        Only public text deltas are forwarded. Incomplete/failed streams follow
-        the interview's existing retry path; they are never treated as valid JSON.
-        """
-        inputs = list(messages)
-        request = {'model': self.model, 'input': inputs, 'stream': True}
-        if system_prompt:
-            request['instructions'] = system_prompt
-        if self.reasoning_effort:
-            request['reasoning'] = {'effort': self.reasoning_effort}
-        if json_mode:
-            inputs.insert(0, {'role': 'system', 'content': 'Return valid JSON.'})
-            request['text'] = {'format': {'type': 'json_object'}}
-        parts = []
-        try:
-            with self.client.with_options(timeout=30, max_retries=0).responses.create(**request) as stream:
-                for event in stream:
-                    if event.type == 'response.output_text.delta':
-                        parts.append(event.delta)
-                        on_delta(event.delta)
-                    elif event.type == 'response.completed':
-                        return ''.join(parts)
-                    elif event.type in {'error', 'response.failed', 'response.incomplete'}:
-                        return LLM_ERROR_MESSAGE
-        except Exception as exc:
-            logger.warning('Azure streaming call failed for model %s: %s', self.model, type(exc).__name__)
-        return LLM_ERROR_MESSAGE
-
 
 def get_provider(name: str, **kwargs):
     """Factory function to get configured LLM provider."""
