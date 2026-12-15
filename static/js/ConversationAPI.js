@@ -60,13 +60,12 @@ class ConversationAPI {
             phase: data.phase,
             prompt: data.prompt,
             progress: data.progress,
-            expected_answer_kind: data.expected_answer_kind,
-            wait_phrase: data.wait_phrase
+            expected_answer_kind: data.expected_answer_kind
         };
     }
 
     /** Send user message and get response. */
-    async sendMessage(text, metadata = {}) {
+    async sendMessage(text, metadata = {}, onAcknowledgement = null) {
         if (!this.sessionId) throw new Error('No active session');
 
         const res = await fetch(this._url('/api/chat'), {
@@ -74,12 +73,59 @@ class ConversationAPI {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(this._authPayload({
                 input: text,
-                ...metadata
+                ...metadata,
+                stream_reply: typeof onAcknowledgement === 'function'
             }))
         });
 
         if (!res.ok) throw new Error('Failed to send message');
+        if (res.headers.get('content-type')?.includes('application/x-ndjson')) {
+            return await this._readReplyStream(res, onAcknowledgement);
+        }
         return await res.json();
+    }
+
+    async _readReplyStream(res, onAcknowledgement) {
+        const reader = res.body?.getReader();
+        if (!reader) throw new Error('Response streaming is unavailable');
+        const decoder = new TextDecoder();
+        let pending = '';
+        let acknowledged = false;
+        let result = null;
+        const consume = line => {
+            if (!line.trim()) return;
+            const event = JSON.parse(line);
+            if (event.type === 'ack' && !acknowledged && typeof event.text === 'string') {
+                acknowledged = true;
+                onAcknowledgement?.(event.text);
+            } else if (event.type === 'final') {
+                result = event.data;
+            } else if (event.type === 'error') {
+                throw new Error(event.message || 'Reply stream failed');
+            }
+        };
+        try {
+            while (!result) {
+                const { value, done } = await reader.read();
+                pending += done ? decoder.decode() : decoder.decode(value, { stream: true });
+                if (pending.length > 1024 * 1024) throw new Error('Reply stream is too large');
+                let end;
+                while ((end = pending.indexOf('\n')) >= 0) {
+                    consume(pending.slice(0, end));
+                    pending = pending.slice(end + 1);
+                }
+                if (done) {
+                    if (pending.trim()) consume(pending);
+                    break;
+                }
+            }
+            if (!result || typeof result.prompt !== 'string') throw new Error('Reply stream ended before completion');
+            return result;
+        } finally {
+            // Never resend an interrupted turn: the server may already have saved it.
+            await reader.cancel().catch(() => {});
+            reader.releaseLock();
+        }
     }
 
     /** Persist client-side diagnostics that are not part of a user answer turn. */

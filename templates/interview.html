@@ -82,6 +82,11 @@
             document.dispatchEvent(new Event('sitePalAudioStarted'));
         }
 
+        function vh_audioError() {
+            window.sitePalWaiting = Math.max(0, window.sitePalWaiting - 1);
+            document.dispatchEvent(new Event('sitePalAudioError'));
+        }
+
         // Backchannel phrases: SitePal only, queued (interruptMode 0) so the reply plays straight after.
         function canSpeakFiller() {
             return Boolean(window.sitePalReady && typeof sayText === 'function');

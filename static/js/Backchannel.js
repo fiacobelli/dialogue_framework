@@ -1,63 +1,91 @@
 /**
- * Backchannel - short phrases that fill the silence while LUDI prepares a reply.
- *
- * The server sends a phrase with each question (wait_phrase and followup_phrases in
- * interview_flow_config.py), chosen to fit the answers people give to it. It is spoken once, as soon
- * as the patient has finished. If the reply is still not ready when it ends, LUDI says a holding
- * phrase, and later a second one. SitePal queues the reply right after whatever is playing.
- * Phrases only play through SitePal; the browser-voice fallback is skipped because its "ended"
+ * Backchannel - LUDI's short reaction once the patient has finished, while the reply is prepared:
+ * a word ("mhm"), a gesture (nod), both, or nothing, picked at random (odds and lists in config.js).
+ * LUDI never reacts two turns in a row and never uses the same word twice in a row.
+ * Words only play through SitePal; the browser-voice fallback is skipped because its "ended"
  * event would open the microphone early.
  */
 class Backchannel {
     constructor() {
-        this._phrase = '';
-        this._holds = []; // holding phrases left for the current wait
-        this._timer = null;
-        document.addEventListener('sitePalAudioStarted', () => clearTimeout(this._timer));
-        document.addEventListener('sitePalTalkEnded', () => this._scheduleHold());
+        this._reactedLastTurn = false;
+        this._lastWord = '';
+        this._timers = [];
     }
 
-    /** Load the phrases that are the same for every question once, in the chosen voice. */
+    /** Load the words once, in the chosen voice, so they play instantly later. */
     preloadShared() {
-        [...HOLD_PHRASES, DECLINE_PHRASE].forEach(text => preloadFillerText(T(text)));
+        [...this._words(), T(DECLINE_PHRASE)].forEach(text => preloadFillerText(text));
     }
 
-    /** Phrase for the question being asked ('' for none). Loaded now so it plays instantly later. */
-    set(phrase) {
-        this._phrase = phrase || '';
-        if (this._phrase) preloadFillerText(this._phrase);
-    }
-
-    /** Say it. Returns the phrase (sent with the answer so the reply does not repeat it), or ''. */
+    /** React (or not). Returns the word said (sent with the answer so the reply does not repeat it), or ''. */
     say({ declined = false } = {}) {
-        if (!this._phrase || !canSpeakFiller()) return '';
-        const phrase = declined ? T(DECLINE_PHRASE) : this._phrase;
-        this._phrase = '';
-        // "Thinking about what you told me" only fits a story answer.
-        const storyAnswer = !declined && !SHORT_ANSWER_KINDS.includes(speechManager.getExpectedAnswer());
-        this._holds = storyAnswer ? HOLD_PHRASES.slice() : HOLD_PHRASES.slice(1);
-        this._play(phrase);
-        return phrase;
+        if (!canSpeakFiller()) return '';
+        if (declined) {
+            this._reactedLastTurn = true;
+            return this._play(T(DECLINE_PHRASE), '');
+        }
+        const kind = this._reactedLastTurn ? 'none' : this._roll();
+        this._reactedLastTurn = kind !== 'none';
+        if (kind === 'none') return '';
+        const word = (kind === 'word' || kind === 'both') ? this._pickWord() : '';
+        // No word list for this language: a gesture instead.
+        const gesture = (kind !== 'word' || !word) ? pick(Object.keys(BACKCHANNEL_GESTURES)) : '';
+        return this._play(word, gesture);
     }
 
-    /** The reply is here (or the wait is over): say nothing more. */
+    /** The reply is here (or the wait is over): cancel anything still to come. */
     stop() {
-        clearTimeout(this._timer);
-        this._holds = [];
+        this._timers.forEach(clearTimeout);
+        this._timers = [];
     }
 
-    _scheduleHold() {
-        clearTimeout(this._timer);
-        if (!this._holds.length) return;
-        this._timer = setTimeout(() => {
-            if (this._holds.length) this._play(T(this._holds.shift()));
-        }, HOLD_DELAY_MS);
+    _words() {
+        return BACKCHANNEL_WORDS[window.APP_LANG] || [];
     }
 
-    _play(phrase) {
-        speechManager.recordEvent('backchannel_played', { phrase });
-        speakFillerText(phrase);
+    _roll() {
+        let r = Math.random();
+        for (const [kind, odds] of Object.entries(BACKCHANNEL_ODDS)) {
+            if ((r -= odds) < 0) return kind;
+        }
+        return 'none';
     }
+
+    _pickWord() {
+        const words = this._words().filter(w => w !== this._lastWord);
+        if (!words.length) return '';
+        this._lastWord = pick(words);
+        return this._lastWord;
+    }
+
+    _play(word, gesture) {
+        speechManager.recordEvent('backchannel_played', { phrase: word, gesture });
+        if (gesture) this._gesture(gesture);
+        if (word && gesture) this._later(BACKCHANNEL_WORD_DELAY_MS, () => speakFillerText(word));
+        else if (word) speakFillerText(word);
+        return word;
+    }
+
+    _gesture(name) {
+        const canExpress = typeof setFacialExpression === 'function' && typeof is3D === 'function' && is3D();
+        const g = BACKCHANNEL_GESTURES[name];
+        if (g.expression && canExpress) {
+            setFacialExpression(g.expression, g.amplitude, g.seconds);
+            return;
+        }
+        const gaze = g.expression ? BACKCHANNEL_GESTURES.nod : g; // 2D avatar: nod instead of eyebrows
+        if (typeof setGaze !== 'function') return;
+        setGaze(gaze.degrees, 1, gaze.amplitude);
+        this._later(gaze.holdMs, () => typeof recenter === 'function' && recenter());
+    }
+
+    _later(ms, fn) {
+        this._timers.push(setTimeout(fn, ms));
+    }
+}
+
+function pick(items) {
+    return items[Math.floor(Math.random() * items.length)];
 }
 
 const backchannel = new Backchannel();

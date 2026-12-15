@@ -593,7 +593,7 @@ class SpeechManager {
      * Speak text and resolve when LUDI has finished. "Talk ended" also fires in any gap between queued
      * audios (a wait phrase, then the parts of the reply), so it only counts once none is left to start.
      */
-    speak(text) {
+    speak(text, { keepOpen = false } = {}) {
         if (!text) return Promise.resolve();
         if (!this.turnManager.startSystemTurn()) {
             return Promise.reject(new Error('Cannot speak now'));
@@ -607,32 +607,82 @@ class SpeechManager {
 
         return new Promise((resolve) => {
             let giveUpTimer = null;
-            const finish = () => {
+            let open = keepOpen;
+            let playing = true;
+            let finished = false;
+            let firstAudio = true;
+            const finish = (notify = true) => {
+                if (finished) return;
+                finished = true;
                 clearTimeout(giveUpTimer);
                 window.sitePalWaiting = 0;
                 document.removeEventListener('sitePalAudioStarted', onAudioStart);
                 document.removeEventListener('sitePalTalkEnded', onEnd);
+                document.removeEventListener('sitePalAudioError', onError);
+                if (this._streamReply === control) this._streamReply = null;
                 this._speakEndTime = performance.now();
                 this.recordEvent('tts_ended');
                 this.turnManager.endSystemTurn();
                 setTimeout(() => {
-                    this._emit('speakEnd', { text });
+                    if (notify) this._emit('speakEnd', { text });
                     resolve();
                 }, 400);
             };
-            const onAudioStart = () => clearTimeout(giveUpTimer);
+            const onAudioStart = () => {
+                clearTimeout(giveUpTimer);
+                playing = true;
+                if (firstAudio) {
+                    firstAudio = false;
+                    this.recordEvent('reply_audio_started', { source: keepOpen ? 'stream' : 'complete' });
+                }
+            };
+            const onError = () => {
+                this.recordEvent('reply_audio_error', { source: keepOpen ? 'stream' : 'complete' });
+                if (typeof stopSpeakText === 'function') stopSpeakText();
+                finish(false);
+            };
             const onEnd = () => {
                 clearTimeout(giveUpTimer);
+                playing = false;
                 if (window.sitePalWaiting > 0) {
-                    giveUpTimer = setTimeout(finish, QUEUED_SPEECH_TIMEOUT_MS);
-                } else {
+                    giveUpTimer = setTimeout(onError, QUEUED_SPEECH_TIMEOUT_MS);
+                } else if (!open) {
                     finish();
                 }
             };
+            const control = {
+                complete: remainder => {
+                    if (finished) return;
+                    open = false;
+                    if (remainder) {
+                        playing = true;
+                        this._speechParts(remainder).forEach(part => speakText(part));
+                        giveUpTimer = setTimeout(onError, QUEUED_SPEECH_TIMEOUT_MS);
+                    } else if (!playing && !window.sitePalWaiting) {
+                        finish();
+                    }
+                },
+                cancel: (notify = true) => finish(notify)
+            };
+            if (keepOpen) this._streamReply = control;
             document.addEventListener('sitePalAudioStarted', onAudioStart);
             document.addEventListener('sitePalTalkEnded', onEnd);
+            document.addEventListener('sitePalAudioError', onError);
             this._speechParts(text).forEach(part => speakText(part));
+            if (keepOpen) giveUpTimer = setTimeout(onError, QUEUED_SPEECH_TIMEOUT_MS);
         });
+    }
+
+    completeStreamedReply(remainder) {
+        if (!this._streamReply) return false;
+        this._streamReply.complete(remainder);
+        return true;
+    }
+
+    cancelStreamedReply() {
+        if (!this._streamReply) return;
+        if (typeof stopSpeakText === 'function') stopSpeakText();
+        this._streamReply.cancel(false);
     }
 
     recordEvent(type, metadata = {}) {
@@ -678,10 +728,12 @@ class SpeechManager {
         if (typeof stopSpeakText === 'function') {
             try { stopSpeakText(); } catch (_) {}
         }
-        document.dispatchEvent(new Event('sitePalTalkEnded'));
+        if (this._streamReply) this._streamReply.cancel();
+        else document.dispatchEvent(new Event('sitePalTalkEnded'));
     }
 
     destroy() {
+        this.cancelStreamedReply();
         this._finalizer.abort('destroy');
         if (this._vad) {
             try { this._vad.pause(); } catch (_) {}

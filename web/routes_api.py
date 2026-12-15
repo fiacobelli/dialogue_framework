@@ -6,11 +6,11 @@ import logging
 import re
 import subprocess
 import uuid
+from threading import Lock
 
 from strings import MSG
 from .config import AVATAR_PROFILES, WELCOME_BACK, DEFAULT_AVATAR_ID, MAX_PHOTOS, avatar_profile_for
-from .i18n import supported_lang, tr
-from .interview_flow_config import NAME_WAIT_PHRASE
+from .i18n import supported_lang
 from .session import create_session
 from .session_store import ensure_session, get_session, persist_session_state, set_session
 from .interview_state import progress_snapshot
@@ -18,6 +18,7 @@ from . import microsite
 from . import database as db
 from .patient_auth import issue_patient_token, is_patient_authorized
 from .structured_logging import log_event
+from .interview_stream import streaming_response
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 logger = logging.getLogger(__name__)
@@ -60,18 +61,6 @@ def _sufficiency_meta(task: dict) -> tuple[str | None, dict | None]:
     if isinstance(sufficiency, dict):
         return sufficiency.get('reason'), sufficiency
     return None, None
-
-
-def _wait_phrase(state: dict, step: dict, task: dict) -> str:
-    """What LUDI says right after the answer to the question just asked ('' for nothing)."""
-    if task.get('type') == 'safety_response':
-        return ''
-    if state.get('awaiting') == 'main_answer':
-        return step.get('wait_phrase', '')
-    if state.get('awaiting') == 'followup_answer':
-        phrases = step.get('followup_phrases') or ('',)
-        return phrases[(int(state.get('followup_count') or 1) - 1) % len(phrases)]
-    return ''
 
 
 def _git_commit() -> str | None:
@@ -252,7 +241,6 @@ def new_session():
         'progress': _progress(info_state, phase),
         'patient_token': patient_token,
         'expected_answer_kind': 'name',
-        'wait_phrase': tr(NAME_WAIT_PHRASE, lang),
     })
 
 
@@ -279,6 +267,31 @@ def chat():
     info_state = s['info_state']
     if not is_patient_authorized(info_state, data):
         return jsonify({'error': 'unauthorized_session'}), 403
+    lock = s.setdefault('_chat_lock', Lock())
+    if not lock.acquire(blocking=False):
+        return jsonify({'error': 'A reply is already being prepared.'}), 409
+    if data.get('stream_reply') is True:
+        return streaming_response(
+            lambda on_ack: _process_chat(s, session_id, nlu_input, turn_meta, on_ack),
+            lock.release,
+        )
+    try:
+        return jsonify(_process_chat(s, session_id, nlu_input, turn_meta))
+    finally:
+        lock.release()
+
+
+def _process_chat(s, session_id, nlu_input, turn_meta, on_ack=None):
+    msg = s['msg']
+    msg['_on_stream_ack'] = on_ack
+    try:
+        return _process_chat_turn(s, session_id, nlu_input, turn_meta)
+    finally:
+        msg.pop('_on_stream_ack', None)
+
+
+def _process_chat_turn(s, session_id, nlu_input, turn_meta):
+    info_state = s['info_state']
     dialogue_mgr = s['dialogue_mgr']
     nlu = s['nlu']
     nlg = s['nlg']
@@ -350,16 +363,16 @@ def chat():
 
     persist_session_state(session_id, s)
 
-    wait_phrase = tr(_wait_phrase(state, step, task), info_state.user.query('language'))
-
-    return jsonify({
+    return {
         'prompt': prompt,
         'phase': phase,
         'done': done,
-        'wait_phrase': wait_phrase,
         'progress': _progress(info_state, phase),
         'expected_answer_kind': (context.get('outgoing_turn') or {}).get('expected_answer_kind'),
-    })
+        'streamed_ack': msg.get('_streamed_ack') or '',
+        'stream_ack_ms': msg.get('_stream_ack_ms'),
+        'llm_latency_ms': msg.get('llm_latency_ms'),
+    }
 
 
 @api_bp.route('/client-events', methods=['POST'])

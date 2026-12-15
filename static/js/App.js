@@ -23,6 +23,7 @@ class App {
         this._startupInProgress = false;
         this._startupStartedAt = null;
         this._startupTimeoutHandle = null;
+        this._replyPending = false;
     }
 
     async init() {
@@ -60,7 +61,7 @@ class App {
             this._emptyCount = 0;
             ui.showTranscript(transcript, false);
             // LUDI says a short phrase while the reply is prepared (Backchannel.js).
-            const phrase = skipPhrase ? '' : backchannel.say({ declined });
+            const phrase = (skipPhrase || STREAM_REPLIES) ? '' : backchannel.say({ declined });
             await this._processUserInput(transcript, 'voice', phrase ? { backchannel: phrase } : {});
         });
 
@@ -289,7 +290,6 @@ class App {
             this._paused = false;
             this._lastSpokenText = data.prompt;
             speechManager.setExpectedAnswer(data.expected_answer_kind);
-            backchannel.set(data.wait_phrase);
             this._startupReady = true;
             ui.updateProgress(data.progress);
             ui.clearMessage();
@@ -467,6 +467,7 @@ class App {
         }
 
         if (this._agentPaused) {
+            if (this._replyPending) return;
             this._agentPaused = false;
             speechManager.recordEvent('resume_clicked');
             speechManager.speak(this._lastSpokenText);
@@ -605,25 +606,58 @@ class App {
             return;
         }
 
+        if (this._replyPending) return;
+        this._replyPending = true;
+        let streamedAck = '';
+        let streamDone = null;
+        const requestStarted = performance.now();
         try {
             ui.hideRepeatButton();
             this._lastSpokenText = '';
             ui.clearMessage();
 
-            const data = await conversationAPI.sendMessage(text, this._buildTurnMetadata(inputModality, metadataExtra))
+            const onAck = STREAM_REPLIES ? ack => {
+                speechManager.recordEvent('stream_ack_received', { duration_ms: Math.round(performance.now() - requestStarted) });
+                if (this._paused || this._agentPaused || !window.sitePalReady || !turnManager.canSystemSpeak()) return;
+                backchannel.stop();
+                streamedAck = ack;
+                streamDone = speechManager.speak(ack, { keepOpen: true });
+                streamDone.catch(() => {});
+            } : null;
+            const data = await conversationAPI.sendMessage(text, this._buildTurnMetadata(inputModality, metadataExtra), onAck)
                 .finally(() => backchannel.stop());
+            this._replyPending = false;
+            if (STREAM_REPLIES) speechManager.recordEvent('stream_reply_received', { duration_ms: Math.round(performance.now() - requestStarted) });
             this._lastSpokenText = data.prompt;
             speechManager.setExpectedAnswer(data.expected_answer_kind);
-            backchannel.set(data.wait_phrase);
             ui.updateProgress(data.progress);
             ui.showMessage(data.prompt);
             ui.setStatus('');
 
             if (document.getElementById('restartDialog')?.open) {
+                speechManager.cancelStreamedReply();
                 this._restartResumeMode = data.phase === 'PHOTOS' ? 'photos' : 'repeat';
                 turnManager.reset();
                 return;
             }
+
+            if (streamDone) {
+                if (this._agentPaused || this._paused) return;
+                // The server commits the early acknowledgement into the final reply.
+                // If that contract is broken, stop rather than repeat it or guess.
+                if (!data.prompt.startsWith(streamedAck)) throw new Error('Streamed acknowledgement mismatch');
+                if (data.phase === 'PHOTOS') this.conversationActive = false;
+                if (!speechManager.completeStreamedReply(data.prompt.slice(streamedAck.length).trim())) {
+                    this._agentPaused = true;
+                    ui.showPaused();
+                    return;
+                }
+                await streamDone;
+                if (data.phase === 'PHOTOS' && !this._agentPaused && !this._paused) this.startPhotoFlow();
+                return;
+            }
+
+            if (this._paused || this._agentPaused) return;
 
             if (data.phase === 'PHOTOS') {
                 this.conversationActive = false;
@@ -634,10 +668,13 @@ class App {
 
             await speechManager.speak(data.prompt);
         } catch (err) {
+            speechManager.cancelStreamedReply();
             ui.setStatus(T('Failed to send. Please try again.'));
             console.error(err);
             ui.showIdle();
             turnManager.reset();
+        } finally {
+            this._replyPending = false;
         }
     }
 

@@ -2,6 +2,8 @@
 const URL_OPTIONS = new URLSearchParams(window.location.search);
 const LATENCY_SECONDS = Math.min(10, Math.max(1, parseFloat(URL_OPTIONS.get('latency')) || 3));
 const SHOW_HELPER_TEXT = URL_OPTIONS.get('text') === '1';
+// Opt-in trial until actual avatar playback has been checked on the target device.
+const STREAM_REPLIES = URL_OPTIONS.get('stream') === '1';
 // Show the settings in use in the address bar, so they are easy to see and change.
 URL_OPTIONS.set('lang', window.APP_LANG);
 URL_OPTIONS.set('latency', LATENCY_SECONDS);
@@ -22,10 +24,24 @@ const SHORT_ANSWER_KINDS = ['name', 'readiness'];
 const SHORT_ANSWER_GRACE_MS = 0;
 const TURN_MAX_WAIT_FOR_SPEECH_MS = 65000;
 
-// Said when a wait phrase has ended and the reply is still not ready after this much more silence.
-const HOLD_PHRASES = ["I'm just thinking about what you told me.", "Thank you for your patience. I'm almost ready."];
-const HOLD_DELAY_MS = 800;
-// Said instead of the question's phrase when the patient would rather not answer or has no more to add.
+// Backchannels: LUDI's short reaction once the patient has finished (Backchannel.js).
+// Chance of each kind per turn. LUDI never reacts two turns in a row.
+const BACKCHANNEL_ODDS = { none: 0.5, gesture: 0.2, word: 0.2, both: 0.1 };
+// Languages without a list get gestures only.
+const BACKCHANNEL_WORDS = {
+    en: ['uh-huh', 'hmmm', 'mm', 'mhm', 'ok', 'I see', 'right', 'got it', 'mm-hmm'],
+    es: ['ajá', 'mm', 'mhm', 'ya veo', 'claro', 'entiendo', 'okey'],
+};
+// SitePal has no nod, eyebrow or tilt call. Gaze: degrees (0 up, 90 right, 180 down), amplitude 0-100,
+// held for holdMs before recentering. Expression: amplitude 0-1, whole seconds; 3D avatars only (2D nod instead).
+const BACKCHANNEL_GESTURES = {
+    nod: { degrees: 180, amplitude: 25, holdMs: 400 },
+    eyebrows: { expression: 'Surprise', amplitude: 0.3, seconds: 1 },
+    tilt: { degrees: 135, amplitude: 20, holdMs: 900 },
+};
+// In "both", the word starts after the gesture, because speaking recenters the avatar's head.
+const BACKCHANNEL_WORD_DELAY_MS = 450;
+// Said instead of a backchannel when the patient would rather not answer or has no more to add.
 const DECLINE_PHRASE = "That's okay. We can leave it there.";
 
 // LUDI's first sentence is sent to the avatar on its own when it is at least this long: it loads about

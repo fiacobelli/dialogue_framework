@@ -54,7 +54,7 @@ def transcribe_audio():
         resp.raise_for_status()
         transcript = resp.json().get('text', '').strip()
         awaiting = (session['info_state'].user.query('interview_state') or {}).get('awaiting')
-        # LUDI's wait phrase only fits a real answer (see wait_phrase in interview_flow_config.py).
+        # LUDI's backchannel only fits a real answer (see static/js/Backchannel.js).
         # When the patient would rather not answer, the page says its own short phrase instead.
         skip_phrase = _crisis_detected(transcript) or is_repeat_request(transcript)
         declined = not skip_phrase and is_decline_answer(transcript, awaiting)
