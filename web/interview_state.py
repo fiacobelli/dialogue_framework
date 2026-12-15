@@ -10,10 +10,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .config import clean_text as _clean_text
 from .i18n import fold_accents
 from .interview_flow_config import (
-    GENERATION_REQUIRED_EVIDENCE_GROUPS,
     INTERVIEW_STEPS,
     NO_RESPONSE_SENTINEL,
     PROGRESS_LABELS,
@@ -69,19 +67,10 @@ def _crisis_detected(text: str, turn_meta: dict[str, Any] | None = None) -> bool
 def input_guard_decision(step: dict[str, str] | None, text: str, turn_meta: dict[str, Any] | None = None) -> dict[str, Any]:
     """Detect system-level input failures without guessing patient meaning."""
     normalized = normalize_answer(text)
-    words = normalized.split()
     turn_meta = turn_meta or {}
 
     if turn_meta.get('no_response') or normalized == normalize_answer(NO_RESPONSE_SENTINEL) or not normalized:
         return {'repair': True, 'reason': 'empty_or_no_response', 'matched': normalized}
-
-    try:
-        confidence = turn_meta.get('speech_confidence')
-        low_confidence = confidence is not None and float(confidence) > 0 and float(confidence) < 0.45
-    except (TypeError, ValueError):
-        low_confidence = False
-    if low_confidence and len(words) < 5:
-        return {'repair': True, 'reason': 'low_confidence_fragment', 'matched': normalized}
     return {'repair': False, 'reason': 'answer_candidate', 'matched': normalized}
 
 
@@ -173,54 +162,6 @@ def _advance_step(state: dict[str, Any]) -> dict[str, str] | None:
     state['followup_count'] = 0
     state['followup_question'] = None
     return current_step(state)
-
-
-def _step_index_for_id(step_id: str) -> int | None:
-    for index, step in enumerate(INTERVIEW_STEPS):
-        if step.get('id') == step_id:
-            return index
-    return None
-
-
-def _generation_evidence_ready(state: dict[str, Any]) -> dict[str, Any]:
-    evidence = state.get('story_evidence') or {}
-    if not isinstance(evidence, dict):
-        evidence = {}
-    skipped = state.get('skipped_steps') or {}
-    if not isinstance(skipped, dict):
-        skipped = {}
-
-    missing = []
-    for label, step_ids in GENERATION_REQUIRED_EVIDENCE_GROUPS.items():
-        has_accepted = False
-        for step_id in step_ids:
-            entries = evidence.get(step_id) or []
-            if isinstance(entries, dict):
-                entries = [entries]
-            if any(
-                isinstance(entry, dict)
-                and entry.get('accepted')
-                and _clean_text(entry.get('answer'))
-                for entry in entries
-            ):
-                has_accepted = True
-                break
-        has_skip = any(step_id in skipped for step_id in step_ids)
-        if not has_accepted and not has_skip:
-            missing.append(label)
-    return {'ready': not missing, 'missing': missing}
-
-
-def _missing_recovery_step(state: dict[str, Any]) -> tuple[str | None, dict[str, str] | None]:
-    readiness = _generation_evidence_ready(state)
-    if readiness['ready']:
-        return None, None
-    for label in readiness['missing']:
-        for step_id in GENERATION_REQUIRED_EVIDENCE_GROUPS.get(label, ()):
-            index = _step_index_for_id(step_id)
-            if index is not None:
-                return label, INTERVIEW_STEPS[index]
-    return None, None
 
 
 def _record_story_evidence(

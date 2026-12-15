@@ -35,7 +35,6 @@ from .interview_flow_config import (
 from .interview_state import (
     _advance_step,
     _crisis_detected,
-    _missing_recovery_step,
     _record_skipped_step,
     _record_story_evidence,
     build_interview_state,
@@ -51,7 +50,7 @@ LOGS_DIR = 'logs'
 NAME_QUESTION = 'What name would you like shown on your page?'
 READINESS_QUESTION = 'Are you ready to begin?'
 # Tasks that move to a new section and therefore owe the patient that section's question.
-ADVANCE_TASKS = {'ask_main', 'ack_then_next', 'ask_final', 'recover_generation_evidence'}
+ADVANCE_TASKS = {'ask_main', 'ack_then_next', 'ask_final'}
 
 
 def _log(session_id: str, entry: str) -> None:
@@ -140,13 +139,6 @@ def _probe_contract_valid(turn: dict, can_probe: bool) -> bool:
 
 # --- State transitions: one question per section, code drives order ---
 
-def has_accepted(state: dict, step_id: str | None) -> bool:
-    entries = (state.get('story_evidence') or {}).get(step_id) or []
-    if isinstance(entries, dict):
-        entries = [entries]
-    return any(isinstance(e, dict) and e.get('accepted') for e in entries)
-
-
 def nonstory_question(awaiting: str) -> str | None:
     if awaiting == 'name':
         return NAME_QUESTION
@@ -228,23 +220,12 @@ def instruction_for(state: dict, awaiting: str, step: dict | None, can_probe: bo
 
 
 def advance_and_maybe_close(state: dict, reply: str) -> tuple[str, str]:
-    """Advance the section pointer; recover missing required coverage or close to photos."""
-    from .microsite import story_evidence_ready  # lazy: microsite -> session_store would cycle at load
-
+    """Advance the section pointer, or close to photos after the last section."""
     nxt = _advance_step(state)
-    while nxt and nxt['id'] != 'final_details' and has_accepted(state, nxt['id']):
-        nxt = _advance_step(state)
     if nxt:
         state['awaiting'] = 'main_answer'
         state['phase'] = nxt['phase']
         return ('ask_final' if nxt['id'] == 'final_details' else 'ack_then_next'), reply
-    if not story_evidence_ready(state)['ready']:
-        _label, recovery = _missing_recovery_step(state)
-        if recovery:
-            state['step_index'] = next(i for i, s in enumerate(INTERVIEW_STEPS) if s['id'] == recovery['id'])
-            state['awaiting'] = 'main_answer'
-            state['phase'] = recovery['phase']
-            return 'recover_generation_evidence', reply
     state['awaiting'] = 'photos'
     state['phase'] = 'PHOTOS'
     state['complete'] = True

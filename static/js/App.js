@@ -593,7 +593,6 @@ class App {
             input_modality: inputModality,
             response_latency_ms: responseLatency,
             answer_duration_ms: answerDuration,
-            speech_confidence: inputModality === 'voice' ? speechManager.getSpeechConfidence() : null,
             client_sent_at: new Date().toISOString(),
             retry_count: this._retryCount,
             tts_duration_ms: speechManager.getLastTtsDuration(),

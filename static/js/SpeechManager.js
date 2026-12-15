@@ -714,10 +714,6 @@ class SpeechManager {
         return Math.round(this._speakEndTime - this._speakStartTime);
     }
 
-    getSpeechConfidence() {
-        return null; // Groq Whisper does not report per-utterance confidence
-    }
-
     pauseListening() {
         this._finalizer.abort('user_cancel');
         this._audioChunks = [];
