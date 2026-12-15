@@ -13,9 +13,6 @@ from typing import Any
 from .config import clean_text as _clean_text
 from .i18n import fold_accents
 from .interview_flow_config import (
-    DECLINE_FOLLOWUP_REPLIES,
-    DECLINE_MAX_WORDS,
-    DECLINE_PATTERNS,
     GENERATION_REQUIRED_EVIDENCE_GROUPS,
     INTERVIEW_STEPS,
     NO_RESPONSE_SENTINEL,
@@ -53,16 +50,6 @@ def normalize_answer(text: str) -> str:
 def is_skip_intent(text: str, turn_meta: dict[str, Any] | None = None) -> bool:
     """Only an explicit UI skip event can skip a required story section."""
     return bool((turn_meta or {}).get('skip_requested'))
-
-
-def is_decline_answer(text: str, awaiting: str | None = None) -> bool:
-    """A short "I don't know / rather not / nothing more" reply: the patient must not be probed."""
-    normalized = normalize_answer(text)
-    if awaiting == 'followup_answer' and normalized in DECLINE_FOLLOWUP_REPLIES:
-        return True
-    if len(normalized.split()) > DECLINE_MAX_WORDS:
-        return False
-    return any(re.search(pattern, normalized) for pattern in DECLINE_PATTERNS)
 
 
 def is_repeat_request(text: str) -> bool:

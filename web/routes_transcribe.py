@@ -8,7 +8,7 @@ from flask import Blueprint, jsonify, request
 import requests as http_requests
 
 from .config import GROQ_API_KEY, GROQ_WHISPER_URL
-from .interview_state import _crisis_detected, is_decline_answer, is_repeat_request
+from .interview_state import _crisis_detected, is_repeat_request
 from .patient_auth import is_patient_authorized
 from .session_store import ensure_session, get_session
 
@@ -53,12 +53,9 @@ def transcribe_audio():
         )
         resp.raise_for_status()
         transcript = resp.json().get('text', '').strip()
-        awaiting = (session['info_state'].user.query('interview_state') or {}).get('awaiting')
-        # LUDI's backchannel only fits a real answer (see static/js/Backchannel.js).
-        # When the patient would rather not answer, the page says its own short phrase instead.
+        # No backchannel after crisis language or a request to repeat the question (static/js/Backchannel.js).
         skip_phrase = _crisis_detected(transcript) or is_repeat_request(transcript)
-        declined = not skip_phrase and is_decline_answer(transcript, awaiting)
-        return jsonify({'transcript': transcript, 'skip_phrase': skip_phrase, 'declined': declined})
+        return jsonify({'transcript': transcript, 'skip_phrase': skip_phrase})
     except Exception as exc:
         logger.warning('transcribe_error session_id=%s error=%s', session_id, exc)
         return jsonify({'error': 'transcribe_failed'}), 502

@@ -15,38 +15,37 @@ class Backchannel {
 
     /** Load the words once, in the chosen voice, so they play instantly later. */
     preloadShared() {
-        [...this._words(), T(DECLINE_PHRASE)].forEach(text => preloadFillerText(text));
+        this._words().forEach(text => preloadFillerText(text));
     }
 
     /**
      * Choose this turn's reaction without playing it, and return its word ('' for none). Called when
      * the reply is started early; the same choice is then played by say(), so the reply matches it.
      */
-    decide({ declined = false } = {}) {
+    decide() {
         if (!canSpeakFiller()) return '';
-        if (this._choice?.declined !== declined) this._choice = this._choose(declined);
+        if (!this._choice) this._choice = this._choose();
         return this._choice.word;
     }
 
     /** React (or not). Returns the word said (sent with the answer so the reply does not repeat it), or ''. */
-    say({ declined = false } = {}) {
-        const word = this.decide({ declined });
+    say() {
+        const word = this.decide();
         const choice = canSpeakFiller() ? this._choice : null;
         this._choice = null;
         if (!choice) return '';
         this._reactedLastTurn = Boolean(word || choice.gesture);
-        if (word && !declined) this._lastWord = word;
+        if (word) this._lastWord = word;
         if (this._reactedLastTurn) this._play(word, choice.gesture);
         return word;
     }
 
-    _choose(declined) {
-        if (declined) return { declined, word: T(DECLINE_PHRASE), gesture: '' };
+    _choose() {
         const kind = this._reactedLastTurn ? 'none' : this._roll();
         const word = (kind === 'word' || kind === 'both') ? this._pickWord() : '';
         // No word list for this language: a gesture instead.
         const gesture = kind !== 'none' && (kind !== 'word' || !word) ? pick(Object.keys(BACKCHANNEL_GESTURES)) : '';
-        return { declined, word, gesture };
+        return { word, gesture };
     }
 
     /** The reply is here (or the wait is over): cancel anything still to come. */

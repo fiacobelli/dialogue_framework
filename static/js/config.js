@@ -41,8 +41,6 @@ const BACKCHANNEL_GESTURES = {
 };
 // In "both", the word starts after the gesture, because speaking recenters the avatar's head.
 const BACKCHANNEL_WORD_DELAY_MS = 450;
-// Said instead of a backchannel when the patient would rather not answer or has no more to add.
-const DECLINE_PHRASE = "That's okay. We can leave it there.";
 
 // LUDI's first sentence is sent to the avatar on its own when it is at least this long: it loads about
 // 1-2 s faster than the whole reply, and the rest loads while it plays.

@@ -3,8 +3,7 @@
 The LLM judges whether a story answer needs more detail and writes warm language, but
 code assembles the final turn. Section questions are always appended by code on advance;
 follow-up turns require an explicit LLM follow-up question. Probing is bounded by
-MAX_FOLLOWUPS_PER_SECTION and honored only on eligible steps, so the turn can never stall
-or loop. Deterministic guards and state live in interview_state; the 7 sections + config
+MAX_FOLLOWUPS_PER_SECTION, so the turn can never stall or loop. Deterministic guards and state live in interview_state; the 7 sections + config
 in interview_flow_config.
 """
 
@@ -32,7 +31,6 @@ from .interview_flow_config import (
     INTERVIEW_STEPS,
     MAX_FOLLOWUPS_PER_SECTION,
     READINESS_PATTERNS,
-    VAGUE_ANSWERS,
 )
 from .interview_state import (
     _advance_step,
@@ -43,7 +41,6 @@ from .interview_state import (
     build_interview_state,
     current_step,
     input_guard_decision,
-    is_decline_answer,
     is_repeat_request,
     is_skip_intent,
     normalize_answer,
@@ -186,20 +183,12 @@ def _fallback_followup_question(step: dict | None, lang: str = 'en') -> str:
     ), lang)
 
 
-def _required_followup_question(step: dict | None, answer: str, lang: str = 'en') -> str:
-    if normalize_answer(answer) in VAGUE_ANSWERS:
-        return _fallback_followup_question(step, lang)
-    return ''
-
-
-def _can_probe(state: dict, awaiting: str, step: dict | None, answer: str) -> bool:
-    followup_count = int(state.get('followup_count') or 0)
+def _can_probe(state: dict, awaiting: str, step: dict | None) -> bool:
+    """The model decides whether to follow up (prompts/interviewer.txt); code only limits how often."""
     return (
         awaiting in {'main_answer', 'followup_answer'}
         and step is not None
-        and bool(step.get('allow_follow_up'))
-        and followup_count < MAX_FOLLOWUPS_PER_SECTION
-        and not is_decline_answer(answer, awaiting)
+        and int(state.get('followup_count') or 0) < MAX_FOLLOWUPS_PER_SECTION
     )
 
 
@@ -383,7 +372,7 @@ def build_model_request(state: dict, history: list, user_input: str, turn_meta: 
     """Everything the model is sent for this answer: (history, prompt, can_probe). Changes no state."""
     awaiting = state.get('awaiting')
     step = current_step(state)
-    can_probe = _can_probe(state, awaiting, step, user_input)
+    can_probe = _can_probe(state, awaiting, step)
     prompt = system_prompt.replace('{avatar_name}', avatar) + '\n\n' + build_turn_directive(
         instruction_for(state, awaiting, step, can_probe=can_probe, lang=language), offer_followup=can_probe)
     if language != 'en':
@@ -535,10 +524,6 @@ def run_turn(msg: dict, info_state, llm, system_prompt: str) -> None:
             turn = call_model(llm, llm_history, prompt, can_probe, session_id)
         if can_probe and turn.get('valid') and turn.get('needs_followup') and not _text(turn.get('followup_question')):
             turn['followup_question'] = _fallback_followup_question(step, language)
-        required_followup = _required_followup_question(step, user_input, language) if can_probe and awaiting == 'main_answer' else ''
-        if turn.get('valid') and required_followup:
-            turn['needs_followup'] = True
-            turn['followup_question'] = required_followup
         latency = int((time.perf_counter() - t0) * 1000)
 
         invalid = not _probe_contract_valid(turn, can_probe)

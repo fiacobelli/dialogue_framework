@@ -9,7 +9,6 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'required': ('who or what matters most to them plus at least one specific thing about it, such as what a '
                      'family member is like, what they do or did for work, or what they enjoy; naming people or '
                      'roles alone is not enough'),
-        'allow_follow_up': True,
     },
     {
         'id': 'medical_history',
@@ -17,7 +16,6 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'question': 'When were you first diagnosed with kidney disease or kidney failure?',
         'focus': 'the beginning of the kidney disease journey',
         'required': 'diagnosis timing, dialysis timing, diagnosis context, or explicit uncertainty',
-        'allow_follow_up': False,  # factual timeline anchor; a brief date is sufficient
     },
     {
         'id': 'daily_life',
@@ -27,7 +25,6 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'required': ('at least one specific example of how life has changed, such as what a dialysis day is like, '
                      'something they can no longer do, or how it feels; a general statement like "it is hard" '
                      'alone is not enough'),
-        'allow_follow_up': True,
     },
     {
         'id': 'transplant_hope',
@@ -36,7 +33,6 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'focus': 'specific hopes, activities, family moments, work, travel, energy, or independence',
         'required': ('at least one specific thing they would do or get back, with enough detail to picture it; '
                      '"spend more time" or "feel better" alone is not enough'),
-        'allow_follow_up': True,
     },
     {
         'id': 'donor_message',
@@ -46,7 +42,6 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'required': ('something personal a donor could connect with, such as a value they live by with an example, '
                      'what they give to others, or why this help would matter; a general trait like "good person" '
                      'alone is not enough'),
-        'allow_follow_up': True,
     },
     {
         'id': 'support_network',
@@ -55,7 +50,6 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'focus': 'support network, community ties, and people who may be part of the story',
         'required': ('who supports them and at least one thing those people do or mean to them, or an explicit '
                      'statement that support is limited; naming people alone is not enough'),
-        'allow_follow_up': True,
     },
     {
         'id': 'final_details',
@@ -63,7 +57,6 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
         'question': 'Is there anything else about your story, or any further details on something in particular, that you would like included?',
         'focus': 'final details, tone, quotes, photos, or personal stories before photo upload',
         'required': 'a final addition, tone preference, quote, story, or explicit nothing else',
-        'allow_follow_up': False,  # terminal step; never probe
     },
 ]
 
@@ -73,6 +66,10 @@ FOLLOWUP_EXAMPLES = {
     'personal_background': (
         'Some people talk about their work, and others about their family or a hobby they love. '
         'What would you want people to know about you?'
+    ),
+    'medical_history': (
+        'Some people remember the year, and others remember what was going on in their life at the time. '
+        'About when was it for you?'
     ),
     'daily_life': (
         'Some people feel very tired after dialysis, and others have had to give up work or activities they enjoy. '
@@ -90,39 +87,15 @@ FOLLOWUP_EXAMPLES = {
         'Some people have a spouse or children who help, and others lean on friends or a church. '
         'What do the people around you do to help?'
     ),
+    'final_details': (
+        'Some people add a favorite saying, and others a short story about someone they love. '
+        'Is there anything like that you would like on your page?'
+    ),
 }
 
-# One follow-up, then a second, easier one if the answer is still thin.
+# Most follow-ups per section (helping an unsure patient counts as one); the model decides when.
 MAX_FOLLOWUPS_PER_SECTION = 2
 
-# Exact (normalized) main answers that always get a follow-up, whatever the model decides.
-VAGUE_ANSWERS = {
-    'yes', 'yeah', 'yep', 'it is bad', "it's bad", 'it is hard', "it's hard",
-    'it would be better', 'it will be better', "it'll be better", 'it would make it better',
-    'it will make it better', "it'll make it better", 'i am a good person', "i'm a good person",
-    # Spanish (accents dropped)
-    'si', 'es malo', 'es dificil', 'es duro', 'seria mejor', 'estaria mejor', 'soy buena persona',
-}
-
-# A short answer matching one of these means the patient is unsure or declining: never probe.
-DECLINE_MAX_WORDS = 8
-DECLINE_PATTERNS = (
-    r"\b(do not|don'?t|don t) know\b",
-    r"\bnot sure\b",
-    r"\brather not\b",
-    r"\b(do not|don'?t|don t) want to (say|talk|answer|share)\b",
-    r"\bnothing (else|more)\b",
-    r"\b(that's|that s|that is) (it|all)\b",
-    r"\bskip\b",
-    # Spanish (accents dropped)
-    r"\bno (lo )?se\b",
-    r"\bno estoy segur[oa]\b",
-    r"\bprefiero no\b",
-    r"\bno quiero (decir|hablar|contestar|responder|compartir)\b",
-    r"\bnada (mas|bueno)\b",
-    r"\b(eso es todo|es todo)\b",
-    r"\bsaltar\b",
-)
 # A short reply matching one of these asks LUDI to repeat the question: repeat it, record nothing.
 REPEAT_MAX_WORDS = 7
 REPEAT_PATTERNS = (
@@ -139,8 +112,6 @@ REPEAT_PATTERNS = (
     r"\b(que|como) (dijo|dice)\b",
     r"\bno (le |lo )?(entendi|escuche|oi)\b",
 )
-# As the whole reply to a follow-up question, these also mean "no more to add".
-DECLINE_FOLLOWUP_REPLIES = {'no', 'nope', 'nah', 'no thanks', 'no thank you', 'no gracias'}
 
 # Readiness check before the first question: (ready, not ready) patterns per language, matched on
 # normalized text (accents dropped). Spanish does not use a bare "no" so "si, no hay problema" is ready.
