@@ -24,6 +24,7 @@ class App {
         this._startupStartedAt = null;
         this._startupTimeoutHandle = null;
         this._replyPending = false;
+        this._turnPhrase = null; // this answer's backchannel word ('' for none), kept if the answer re-opens
     }
 
     async init() {
@@ -59,7 +60,7 @@ class App {
         // Start the reply during the listening pause; the server drops it if the patient goes on.
         speechManager.on('earlyTranscript', ({ text, skipPhrase }) => {
             if (dictation.active || skipPhrase || this._replyPending) return;
-            const word = backchannel.decide();
+            const word = this._turnPhrase ?? backchannel.decide();
             speechManager.recordEvent('prefetch_sent', { transcript_words: text.split(/\s+/).length });
             conversationAPI.prefetch(text, word ? { backchannel: word } : {}).catch(() => {});
         });
@@ -68,10 +69,15 @@ class App {
             if (dictation.active) return;
             this._emptyCount = 0;
             ui.showTranscript(transcript, false);
-            // LUDI says a short phrase while the reply is prepared (Backchannel.js).
-            const phrase = skipPhrase ? '' : backchannel.say();
-            await this._processUserInput(transcript, 'voice', phrase ? { backchannel: phrase } : {});
+            // LUDI says a short phrase while the reply is prepared (Backchannel.js), once per answer.
+            if (this._turnPhrase === null) this._turnPhrase = skipPhrase ? '' : backchannel.say();
+            const phrase = this._turnPhrase;
+            await this._processUserInput(transcript, 'voice', phrase ? { backchannel: phrase } : {}, !skipPhrase);
         });
+
+        // The patient went on before LUDI asked for its reply: the answer re-opened (SpeechManager).
+        speechManager.on('reopened', () => turnHold.cancel());
+        speechManager.on('listening', () => { this._turnPhrase = null; });
 
         speechManager.on('empty', async ({ reason } = {}) => {
             if (dictation.active) return;
@@ -606,7 +612,7 @@ class App {
         return metadata;
     }
 
-    async _processUserInput(text, inputModality = 'unknown', metadataExtra = {}) {
+    async _processUserInput(text, inputModality = 'unknown', metadataExtra = {}, holdForReply = false) {
         if (!conversationAPI.getSessionId()) {
             ui.setStatus(T('No active session.'));
             ui.showIdle();
@@ -622,6 +628,9 @@ class App {
             this._lastSpokenText = '';
             ui.clearMessage();
 
+            // Until LUDI asks for its reply, the patient can go on and the answer re-opens (TurnHold.js).
+            if (late && holdForReply && TURN_REOPEN_ENABLED
+                && await turnHold.wait(text, metadataExtra) === 'reopened') return;
             speechManager.replyRequested();
             const data = await conversationAPI.sendMessage(text, this._buildTurnMetadata(inputModality, metadataExtra))
                 .finally(() => backchannel.stop());

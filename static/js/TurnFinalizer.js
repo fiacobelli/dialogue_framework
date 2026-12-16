@@ -89,6 +89,14 @@ class TurnFinalizer {
         this._schedule(this.graceMs ?? this.config.postSpeechGraceMs, () => this.commit('pause_elapsed'));
     }
 
+    /** The patient went on after the commit, before LUDI asked for its reply: the answer goes on. */
+    reopen(audioDurationMs = 0) {
+        if (this.state !== TurnFinalizerState.COMMITTED) return false;
+        this.state = TurnFinalizerState.CAPTURING;
+        this.speechEnd(audioDurationMs);
+        return true;
+    }
+
     commit(reason = 'pause_elapsed') {
         if (!this._active()) return false;
         this.state = TurnFinalizerState.COMMITTED;

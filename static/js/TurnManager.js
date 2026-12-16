@@ -45,6 +45,13 @@ class TurnManager {
         return true;
     }
 
+    // The patient went on before the reply was asked for: the answer re-opens (SpeechManager)
+    reopenUserTurn() {
+        if (this.state !== TurnState.PROCESSING) return false;
+        this._transition(TurnState.USER_SPEAKING);
+        return true;
+    }
+
     startSystemTurn() {
         if (!this.canSystemSpeak()) {
             console.warn('Cannot start system turn from state:', this.state);

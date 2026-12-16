@@ -66,6 +66,7 @@ class SpeechManager {
 
         this._late = null; // LateSpeech: listening on after an answer, until LUDI's reply starts (holdTurn)
         this._turnEndedAt = null;
+        this._reopenCount = 0;
         // LUDI's own audio, so its voice heard by the microphone is not taken for the patient's.
         document.addEventListener('sitePalAudioStarted', () => this._late?.ludiAudioStarted());
         document.addEventListener('sitePalTalkEnded', () => this._late?.ludiAudioEnded());
@@ -487,7 +488,32 @@ class SpeechManager {
     }
 
     _onLateSound(audio) {
-        this.recordEvent('late_speech', this._late.soundEnded(Math.round((audio?.length || 0) / 16)));
+        const entry = this._late.soundEnded(Math.round((audio?.length || 0) / 16));
+        this.recordEvent('late_speech', entry);
+        if (entry.reason === 'speech' && this._canReopen()) this._reopen(audio, entry);
+    }
+
+    _canReopen() {
+        return TURN_REOPEN_ENABLED && !this._late.replyRequested && this._reopenCount < MAX_REOPENS_PER_ANSWER
+            && this._finalizer.state === TurnFinalizerState.COMMITTED
+            && this.turnManager.getState() === TurnState.PROCESSING;
+    }
+
+    /** The patient went on before LUDI asked for its reply: the same answer goes on, with all its audio. */
+    _reopen(audio, entry) {
+        this._late = null; // a listening turn again: the VAD keeps running
+        this._reopenCount += 1;
+        this.turnManager.reopenUserTurn();
+        this._audioChunks.push(audio);
+        this._finalizer.reopen(Math.round(audio.length / 16));
+        if (!SHORT_ANSWER_KINDS.includes(this._expectedAnswerKind)) this._startEarlyTranscript();
+        this.recordEvent('turn_reopened', { count: this._reopenCount, after_turn_end_ms: entry.after_turn_end_ms });
+        this._emit('reopened', {});
+    }
+
+    /** A sound is going on after the answer ended: it may be the patient going on (TurnHold.js). */
+    isHearing() {
+        return Boolean(this._late?.hearing);
     }
 
     /** Pause the VAD. It drops a sound it is hearing without an event, so that sound is logged here. */
@@ -515,8 +541,7 @@ class SpeechManager {
         this._transcribing = true;
         this._pauseVAD();
 
-        const chunks = this._audioChunks;
-        this._audioChunks = [];
+        const chunks = this._audioChunks.slice(); // kept until the next answer: this one may re-open
         const early = this._early; // always covers exactly these chunks
         this._early = null;
         const audioDurationMs = Math.round(chunks.reduce((sum, a) => sum + a.length, 0) / 16);
@@ -553,11 +578,12 @@ class SpeechManager {
                 audio_bytes: audioBytes,
                 transcribe_result: text ? 'transcript' : 'empty_transcript'
             });
-            this._endTranscribing();
             if (text && this.turnManager.getState() === TurnState.USER_SPEAKING) {
+                this._transcribing = false; // the finalizer stays committed: the answer may still re-open
                 this.turnManager.endUserTurn();
                 this._emit('complete', { transcript: text, skipPhrase });
             } else {
+                this._endTranscribing();
                 this.turnManager.reset();
                 this._emit('empty', { reason: 'empty_transcript', finalization });
             }
@@ -628,6 +654,7 @@ class SpeechManager {
 
         if (!this.turnManager.startUserTurn()) return false;
         this._late = null; // a new answer: what the VAD hears now belongs to it
+        this._reopenCount = 0;
         this._vad.start();
 
         this.recordEvent('listening_started');

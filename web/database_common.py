@@ -49,6 +49,8 @@ ALLOWED_EVENT_TYPES = {
     'reply_audio_started',
     'reply_audio_error',
     'late_speech',
+    'turn_reopened',
+    'reply_hold',
 }
 
 ALLOWED_EVENT_METADATA = {

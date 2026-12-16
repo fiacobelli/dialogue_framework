@@ -263,8 +263,8 @@ def chat_prefetch():
     lock = s.get('_chat_lock')
     if lock and lock.locked():
         return jsonify({'started': False})
-    user_input = str(data.get('input') or '').strip()
-    return jsonify({'started': start_prefetch(s, user_input, _turn_meta(data))})
+    status = start_prefetch(s, str(data.get('input') or '').strip(), _turn_meta(data))
+    return jsonify({'started': status is not None, 'ready': status == 'ready'})
 
 
 @api_bp.route('/chat', methods=['POST'])

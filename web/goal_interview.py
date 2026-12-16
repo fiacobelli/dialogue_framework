@@ -478,7 +478,8 @@ def run_turn(msg: dict, info_state, llm, system_prompt: str) -> None:
             turn = call_model(llm, llm_history, prompt, can_probe, session_id)
         if can_probe and turn.get('valid') and turn.get('needs_followup') and not _text(turn.get('followup_question')):
             turn['followup_question'] = _fallback_followup_question(step, language)
-        latency = int((time.perf_counter() - t0) * 1000)
+        # A reply started early (interview_prefetch.py) is often ready by now: report its own model time.
+        latency = turn.pop('model_ms', None) or int((time.perf_counter() - t0) * 1000)
 
         invalid = not _probe_contract_valid(turn, can_probe)
         if invalid:

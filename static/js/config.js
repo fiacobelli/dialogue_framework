@@ -25,6 +25,12 @@ const TURN_MAX_WAIT_FOR_SPEECH_MS = 65000;
 // After an answer ends, LUDI listens on until its reply starts (LateSpeech.js). A sound that lies inside
 // LUDI's own audio, or up to this long after it, is LUDI's voice heard by the microphone, not the patient.
 const ECHO_TAIL_MS = 300;
+// LUDI asks for its reply only once it is ready (TurnHold.js). Until then, if the patient goes on talking,
+// the answer re-opens and the new speech joins it. false: late speech is only logged.
+const TURN_REOPEN_ENABLED = true;
+const MAX_REOPENS_PER_ANSWER = 3;
+const HOLD_POLL_MS = 250;     // how often LUDI asks the server whether the reply is ready
+const HOLD_MAX_MS = 20000;    // after this, LUDI asks for the reply anyway
 
 // Backchannels: LUDI's short reaction once the patient has finished (Backchannel.js).
 // Chance of each kind per turn. LUDI never reacts two turns in a row.

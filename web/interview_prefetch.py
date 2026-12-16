@@ -18,12 +18,17 @@ _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix='interview-pref
 MODEL_TURNS = {'name', 'main_answer', 'followup_answer'}
 
 
-def start_prefetch(session: dict, user_input: str, turn_meta: dict) -> bool:
-    """Start the model call for this answer unless the same one is already running."""
+def start_prefetch(session: dict, user_input: str, turn_meta: dict) -> str | None:
+    """Start the model call for this answer unless the same one is already running.
+
+    Returns 'running', 'ready' (the reply to exactly this answer is done), or None when this answer is
+    not answered by the model. The browser asks again until 'ready' before it sends the answer, so the
+    patient can still go on talking until then (static/js/TurnHold.js).
+    """
     user = session['info_state'].user
     state = normalize_state(copy.deepcopy(user.query('interview_state') or {}))
     if not user_input or state.get('awaiting') not in MODEL_TURNS:
-        return False
+        return None
     goal = session['goal_mgr'].goal
     session_id = user.query('session_id') or 'unknown'
     llm_history, prompt, can_probe = build_model_request(
@@ -37,8 +42,19 @@ def start_prefetch(session: dict, user_input: str, turn_meta: dict) -> bool:
     )
     key = model_request_key(llm_history, prompt)
     current = session['msg'].get('_prefetch')
-    if current and current[0] == key:
-        return True
-    future = _executor.submit(call_model, goal.llm, llm_history, prompt, can_probe, session_id)
+    if current and current[0] == key and not _failed(current[1]):
+        return 'ready' if current[1].done() else 'running'
+    future = _executor.submit(_timed_call, goal.llm, llm_history, prompt, can_probe, session_id)
     session['msg']['_prefetch'] = (key, future, time.perf_counter())
-    return True
+    return 'running'
+
+
+def _failed(future) -> bool:
+    return future.done() and future.exception() is not None
+
+
+def _timed_call(*args) -> dict:
+    """The model call, with how long it took: the reply's llm_latency_ms when /api/chat uses it."""
+    started = time.perf_counter()
+    turn = call_model(*args)
+    return {**turn, 'model_ms': int((time.perf_counter() - started) * 1000)}

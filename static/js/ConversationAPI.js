@@ -64,14 +64,18 @@ class ConversationAPI {
         };
     }
 
-    /** Start the reply to an answer the patient may still be finishing (nothing is saved). */
+    /**
+     * Start the reply to an answer the patient may still be finishing (nothing is saved).
+     * Resolves {started, ready}: ready once the reply to exactly this answer is done.
+     */
     async prefetch(text, metadata = {}) {
-        if (!this.sessionId) return;
-        await fetch(this._url('/api/chat/prefetch'), {
+        if (!this.sessionId) return { started: false };
+        const res = await fetch(this._url('/api/chat/prefetch'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(this._authPayload({ input: text, ...metadata }))
         });
+        return res.ok ? res.json() : { started: false };
     }
 
     /** Send user message and get response. */
