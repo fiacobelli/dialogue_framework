@@ -54,9 +54,10 @@ const BACKCHANNEL_GESTURES = {
 // The word starts after the gesture, because speaking recenters the avatar's head.
 const BACKCHANNEL_WORD_DELAY_MS = 450;
 
-// LUDI's first sentence is sent to the avatar on its own when it is at least this long: it loads about
-// 1-2 s faster than the whole reply, and the rest loads while it plays.
-const SPLIT_SPEECH_MIN_CHARS = 40;
+// LUDI's first sentence is sent to the avatar on its own when it is at least this long: a shorter piece
+// loads faster than the whole reply, and the rest loads while it plays. Shorter ones ("Thank you, Sam.")
+// stay with the rest, which might not load before they end.
+const SPLIT_SPEECH_MIN_CHARS = 20;
 // A first sentence longer than this is sent in two pieces, cut at a comma: SitePal takes about 20 ms per
 // character to load, so a shorter first piece starts sooner. Both pieces must be at least the given length.
 const SPLIT_LONG_SENTENCE_CHARS = 70;
