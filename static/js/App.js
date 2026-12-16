@@ -211,24 +211,20 @@ class App {
         const generateBtn = document.getElementById('generateBtn');
         if (generateBtn) generateBtn.addEventListener('click', () => this.generate());
 
-        const continueWithPhotosBtn = document.getElementById('continueWithPhotosBtn');
-        if (continueWithPhotosBtn) {
-            continueWithPhotosBtn.addEventListener('click', () => this.continueWithPartialPhotos());
-        }
-
         const publishBtn = document.getElementById('publishBtn');
         if (publishBtn) publishBtn.addEventListener('click', () => this.publish());
 
         const reviseDraftBtn = document.getElementById('reviseDraftBtn');
         if (reviseDraftBtn) reviseDraftBtn.addEventListener('click', () => this.reviseDraft());
-        // "Other": the patient says the change; it fills the box and updates the preview.
+        // The microphone in the change box: the patient says the change; it fills the box and updates the preview.
         const speakChangeBtn = document.getElementById('speakChangeBtn');
+        const revisionBox = document.getElementById('revisionInstruction');
         if (speakChangeBtn) speakChangeBtn.addEventListener('click', () => {
             readAloud.stop();
             dictation.toggle(speakChangeBtn, (text) => {
-                document.getElementById('revisionInstruction').value = text;
+                revisionBox.value = text;
                 this.reviseDraft();
-            });
+            }, revisionBox);
         });
         document.querySelectorAll('.revision-preset[data-instruction]').forEach((button) => {
             button.addEventListener('click', () => this.reviseDraft(button.dataset.instruction));
@@ -685,7 +681,6 @@ class App {
             const qrData = await conversationAPI.getQRCode();
             ui.setQRCode(qrData.qr_image, qrData.upload_url);
             ui.updatePhotoProgress(0, 3);
-            ui.setPhotoStatus(T('Scan the QR code with your phone, or upload photos from this device. This page will update automatically.'), 'info');
             this.startPhotoPolling();
         } catch (err) {
             console.error('Failed to get QR code:', err);
@@ -708,14 +703,9 @@ class App {
                 if (status.ready) {
                     this.stopPhotoPolling();
                     ui.showGenerateSection();
-                    ui.setPhotoStatus(T('All photos are received. Review each photo slot, then draft your page.'), 'success');
-                    ui.setStatus(T('Review the photo slots, then draft your page.'));
-                } else if ((status.photo_count || 0) > this.lastPhotoCount) {
-                    ui.setPhotoStatus(T(status.photo_count === 1 ? '{count} photo received. You can add more or continue with fewer.' : '{count} photos received. You can add more or continue with fewer.', { count: status.photo_count }), 'success');
-                } else if ((status.photo_count || 0) === 0) {
-                    ui.setPhotoStatus(T('Waiting for photos. If you uploaded from your phone, keep this desktop page open.'), 'info');
+                    ui.setPhotoStatus('');
                 } else {
-                    ui.setPhotoStatus(T(status.photo_count === 1 ? '{count} photo received. Add more photos or continue with the uploaded photos.' : '{count} photos received. Add more photos or continue with the uploaded photos.', { count: status.photo_count }), 'info');
+                    ui.setPhotoStatus(''); // the count under the photos shows progress
                 }
                 this.lastPhotoCount = status.photo_count || 0;
             } catch (err) {
@@ -744,11 +734,9 @@ class App {
             if (status.ready) {
                 this.stopPhotoPolling();
                 ui.showGenerateSection();
-                ui.setPhotoStatus(T('All photos are received. Review each photo slot, then draft your page.'), 'success');
-                ui.setStatus(T('Review the photo slots, then draft your page.'));
+                ui.setPhotoStatus('');
             } else if ((status.photo_count || 0) > 0) {
                 this.startPhotoPolling();
-                ui.setPhotoStatus(T(status.photo_count === 1 ? '{count} photo received. Add more photos or continue with the uploaded photos.' : '{count} photos received. Add more photos or continue with the uploaded photos.', { count: status.photo_count }), 'info');
             }
             this.lastPhotoCount = status.photo_count || 0;
         } catch (err) {
@@ -790,12 +778,9 @@ class App {
             if (latest?.ready) {
                 this.stopPhotoPolling();
                 ui.showGenerateSection();
-                ui.setPhotoStatus(T('All photos are received. Review each photo slot, then draft your page.'), 'success');
-                ui.setStatus(T('Review the photo slots, then draft your page.'));
-            } else if (latest?.replaced) {
-                ui.setPhotoStatus(T('Photo replaced. Review the photo slots before drafting your page.'), 'success');
-            } else if (latest?.photo_count) {
-                ui.setPhotoStatus(T(latest.photo_count === 1 ? '{count} photo received. Add more photos or continue with the uploaded photos.' : '{count} photos received. Add more photos or continue with the uploaded photos.', { count: latest.photo_count }), 'success');
+                ui.setPhotoStatus('');
+            } else {
+                ui.setPhotoStatus(''); // the count under the photos shows progress
             }
         } catch (err) {
             ui.setPhotoStatus(T('Upload failed: {error}', { error: T(err.message) }), 'error');
@@ -831,39 +816,16 @@ class App {
         }
     }
 
-    async continueWithPartialPhotos() {
-        const status = await conversationAPI.getPhotoStatus();
-        const count = status.photo_count || 0;
-        if (count <= 0) {
-            ui.setStatus(T('Please upload at least one photo before continuing.'));
-            return;
-        }
-        if (count >= (status.max_photos || 3)) {
-            await this.generate(false);
-            return;
-        }
-
-        const ok = window.confirm(
-            T(count === 1 ? 'You uploaded {count} photo. Three photos are recommended, but you can continue with fewer. Continue now?' : 'You uploaded {count} photos. Three photos are recommended, but you can continue with fewer. Continue now?', { count })
-        );
-        if (!ok) return;
-
-        this.stopPhotoPolling();
-        await this.generate(true);
-    }
-
-    async generate(allowPartialPhotos = false) {
+    async generate() {
         if (this.generationInProgress) return;
         this.generationInProgress = true;
         const name = document.getElementById('patientName').value || 'Patient';
         ui.showGenerating();
-        ui.setStatus(allowPartialPhotos
-            ? T('Preparing your page preview with the photos uploaded so far...')
-            : T('Preparing your page preview...'));
+        ui.setStatus(T('Preparing your page preview...'));
 
         try {
             await this.savePhotoMetadata();
-            const data = await conversationAPI.generateMicrosite(name, { allowPartialPhotos });
+            const data = await conversationAPI.generateMicrosite(name);
             ui.showDraftReview(data);
             ui.setStatus(T('Review the private preview, then approve it when it looks right.'));
         } catch (err) {

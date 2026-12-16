@@ -89,6 +89,46 @@
     margin-top: 6px;
 }
 
+#conversation-screen.post-interview-mode .photo-layout #photoProgress.is-complete {
+    color: #15803D;
+    font-weight: 700;
+}
+#conversation-screen.post-interview-mode .photo-layout #photoProgress.is-complete::before { content: "\2713  "; }
+
+/* "Preview my page" sits under the photos: off until all 3 are in, with a hint saying why. */
+#conversation-screen.post-interview-mode .photo-main .generate-section {
+    display: block;
+    max-width: none;
+    margin: 4px 0 0;
+    animation: none;
+}
+
+#conversation-screen.post-interview-mode .photo-main #generateBtn {
+    background: #E86F2C;
+    box-shadow: 0 4px 18px rgba(232, 111, 44, 0.35);
+}
+
+#conversation-screen.post-interview-mode .photo-main #generateBtn:hover:not(:disabled) { background: #C45D20; }
+
+#conversation-screen.post-interview-mode .photo-main #generateBtn:disabled {
+    background: #E7E1DC;
+    color: #A8A29E;
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
+#conversation-screen.post-interview-mode .generate-hint {
+    color: #78716C;
+    font-size: 17px;
+    margin: 10px 0 0;
+}
+
+#conversation-screen.post-interview-mode .photo-main .name-input {
+    margin: 14px auto 0;
+    max-width: 360px;
+}
+#conversation-screen.post-interview-mode .photo-main .name-input summary { font-size: 17px; margin-bottom: 8px; }
+
 @media (max-width: 900px) {
     #conversation-screen.post-interview-mode .photo-layout {
         grid-template-columns: 1fr;
@@ -123,3 +163,5 @@
     #conversation-screen.post-interview-mode .photo-layout .photo-slot small { font-size: 13px; }
     #conversation-screen.post-interview-mode .photo-layout .photo-slot img { height: 90px; }
 }
+#conversation-screen.post-interview-mode .photo-main .name-input summary { list-style: none; }
+#conversation-screen.post-interview-mode .photo-main .name-input summary::-webkit-details-marker { display: none; }

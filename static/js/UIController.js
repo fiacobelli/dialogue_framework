@@ -4,6 +4,7 @@
 
 class UIController {
     constructor() {
+        this._photosComplete = false; // all photos in: the page can be previewed
         this.elements = {};
         this.wordRevealInterval = null;
         this.pendingWords = [];
@@ -317,6 +318,7 @@ class UIController {
         this.hideConversation();
         this.elements.photoSection?.classList.add('visible');
         this.showQRSection();
+        this.showGenerateSection();
     }
 
     showQRSection() {
@@ -342,8 +344,17 @@ class UIController {
         const el = document.getElementById('photoProgress');
         const safeCount = Number(count || 0);
         const safeMax = Number(max || 3);
-        if (el) el.textContent = T('{count} of {max} photos added', { count: Math.min(safeCount, safeMax), max: safeMax });
-        this.updateContinueWithPhotos(count, max);
+        this._photosComplete = safeCount >= safeMax;
+        if (el) {
+            el.textContent = this._photosComplete
+                ? T('All {max} photos added. Tap a photo to change it.', { max: safeMax })
+                : T('{count} of {max} photos added', { count: safeCount, max: safeMax });
+            el.classList.toggle('is-complete', this._photosComplete);
+        }
+        const hint = document.getElementById('generateHint');
+        if (hint) hint.hidden = this._photosComplete;
+        const btn = document.getElementById('generateBtn');
+        if (btn && !btn.classList.contains('is-busy')) btn.disabled = !this._photosComplete;
     }
 
     showPhotoSlot(index, photo) {
@@ -396,21 +407,10 @@ class UIController {
         if (this.elements.reviewSection) this.elements.reviewSection.style.display = 'none';
         const btn = document.getElementById('generateBtn');
         if (btn) {
-            btn.disabled = false;
+            btn.disabled = !this._photosComplete; // a page needs all 3 photos
             btn.classList.remove('is-busy');
-            btn.textContent = T('Preview My Page');
+            btn.textContent = T('Preview my page');
         }
-    }
-
-    updateContinueWithPhotos(count, max) {
-        const btn = document.getElementById('continueWithPhotosBtn');
-        if (!btn) return;
-        const hasPartialPhotos = count > 0 && count < max;
-        btn.style.display = hasPartialPhotos ? 'block' : 'none';
-        btn.disabled = !hasPartialPhotos;
-        btn.textContent = hasPartialPhotos
-            ? T(count === 1 ? 'Continue with {count} uploaded photo' : 'Continue with {count} uploaded photos', { count })
-            : T('Continue with these photos');
     }
 
     showGenerating() {

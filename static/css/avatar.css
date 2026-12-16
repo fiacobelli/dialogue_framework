@@ -989,7 +989,6 @@
     width: 100%;
 }
 
-#continueWithPhotosBtn,
 #generateBtn,
 #publishBtn {
     display: block;
@@ -1004,27 +1003,9 @@
     font-weight: 600;
 }
 
-#continueWithPhotosBtn:hover,
 #generateBtn:hover,
 #publishBtn:hover {
     background: #3C946A;
-}
-
-#continueWithPhotosBtn {
-    background: #FFFDF9;
-    border: 2px solid #4CAF7D;
-    color: #2F7D59;
-    margin-top: 12px;
-}
-
-#continueWithPhotosBtn:hover {
-    background: #EEF8F2;
-}
-
-#continueWithPhotosBtn:disabled {
-    border-color: #D6CEC8;
-    color: #A8A29E;
-    cursor: not-allowed;
 }
 
 #publishBtn:disabled {
@@ -1217,7 +1198,7 @@
     font-size: 23px;
 }
 
-#conversation-screen.post-interview-mode :is(#continueWithPhotosBtn, #generateBtn, #publishBtn, #reviseDraftBtn) {
+#conversation-screen.post-interview-mode :is(#generateBtn, #publishBtn, #reviseDraftBtn) {
     display: block;
     width: 100%;
     max-width: 440px;
@@ -1264,7 +1245,7 @@
 }
 
 /* Preview screen: a link at the top jumps to the changes, which sit in one column under the
-   preview; the microphone sits beside the text box (say it or type it), and Finish is set apart
+   preview; the microphone sits inside the text box (say it or type it), and Finish is set apart
    below a divider so it is not confused with Update. */
 .jump-to-changes {
     display: block;
@@ -1277,24 +1258,33 @@
 #conversation-screen.post-interview-mode .review-changes { scroll-margin-top: 16px; }
 #conversation-screen.post-interview-mode .review-changes .hero-photo-picker { margin: 0 0 24px; }
 
-.revision-input-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
-    gap: 10px;
-}
+/* The change box with its microphone button inside the right edge. */
+.revision-input-row { position: relative; }
+#conversation-screen.post-interview-mode .revision-input-row textarea { padding-right: 84px; }
 
 #conversation-screen.post-interview-mode .revision-input-row .speak-change-btn {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 56px;
+    height: 56px;
+    min-height: 0;
     margin: 0;
-    background: #FFFDF9;
-    border: 2px solid #E86F2C;
-    border-radius: 10px;
-    color: #C45D20;
-    font-weight: 700;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #E86F2C;
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 12px rgba(232, 111, 44, 0.35);
 }
 
 #conversation-screen.post-interview-mode .revision-input-row .speak-change-btn.is-listening {
-    background: #E86F2C;
-    color: white;
+    background: #DC2626;
+    box-shadow: 0 0 0 8px rgba(220, 38, 38, 0.15);
     animation: pulse-opacity 1.4s ease-in-out infinite;
 }
 

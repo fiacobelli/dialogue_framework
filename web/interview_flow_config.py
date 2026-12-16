@@ -141,7 +141,7 @@ PROGRESS_LABELS = {
 FINAL_PHOTOS_PROMPT = (
     "Thank you for sharing the details of your life with me. "
     "I will use your story to create a page to help you find a living donor. "
-    "The next step is to add up to three photos for your page."
+    "The next step is to add three photos for your page."
 )
 
 # Added to the model instruction when LUDI has already said a short phrase while the reply was prepared.

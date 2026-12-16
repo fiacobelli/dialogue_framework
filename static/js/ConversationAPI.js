@@ -142,16 +142,13 @@ class ConversationAPI {
     }
 
     /** Generate microsite from conversation. */
-    async generateMicrosite(name, options = {}) {
+    async generateMicrosite(name) {
         if (!this.sessionId) throw new Error('No active session');
 
         const res = await fetch(this._url('/api/generate'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(this._authPayload({
-                name: name,
-                allow_partial_photos: Boolean(options.allowPartialPhotos)
-            }))
+            body: JSON.stringify(this._authPayload({ name }))
         });
 
         if (!res.ok) {

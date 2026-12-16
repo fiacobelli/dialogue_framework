@@ -83,7 +83,7 @@ def _progress(info_state, phase: str | None = None) -> dict:
     return progress_snapshot(state, phase or info_state.user.query('interview_phase'), len(photos))
 
 
-def validate_generation_ready(info_state, allow_partial_photos: bool = False) -> tuple[bool, dict]:
+def validate_generation_ready(info_state) -> tuple[bool, dict]:
     """Return whether the current session is allowed to generate a page."""
     state = info_state.user.query('interview_state') or {}
     phase = info_state.user.query('interview_phase') or state.get('phase')
@@ -91,18 +91,13 @@ def validate_generation_ready(info_state, allow_partial_photos: bool = False) ->
     patient_name = info_state.user.query('patient_name') or state.get('patient_name')
     name_status = info_state.user.query('patient_name_status') or state.get('patient_name_status')
     photo_count = len(photos)
-    photo_requirement_status = info_state.user.query('photo_requirement_status')
-    partial_photos_confirmed = (
-        photo_requirement_status == 'partial_confirmed'
-        or (allow_partial_photos and 0 < photo_count < MAX_PHOTOS)
-    )
 
     missing = []
     if phase not in {'PHOTOS', 'COMPLETE'} or not state.get('complete'):
         missing.append('story_complete')
     if not patient_name or name_status not in {'confirmed', 'corrected'}:
         missing.append('confirmed_name')
-    if photo_count < MAX_PHOTOS and not partial_photos_confirmed:
+    if photo_count < MAX_PHOTOS:
         missing.append('photos')
     story_ready = microsite.story_evidence_ready(state)
     if not story_ready['ready']:
@@ -116,12 +111,11 @@ def validate_generation_ready(info_state, allow_partial_photos: bool = False) ->
             'missing_story_sections': story_ready['missing'],
             'photo_count': photo_count,
             'max_photos': MAX_PHOTOS,
-            'partial_photos_allowed': photo_count > 0,
             'phase': phase,
         }
     return True, {
         'name': patient_name,
-        'photo_requirement_status': 'partial_confirmed' if partial_photos_confirmed else 'complete',
+        'photo_requirement_status': 'complete',
     }
 
 
@@ -414,8 +408,7 @@ def generate_microsite():
         return jsonify({'error': 'unauthorized_session'}), 403
     provider = s['goal_mgr'].goal.llm
     visit_id = info_state.user.query('visit_id')
-    allow_partial_photos = bool(data.get('allow_partial_photos'))
-    ready, detail = validate_generation_ready(info_state, allow_partial_photos=allow_partial_photos)
+    ready, detail = validate_generation_ready(info_state)
     if not ready:
         return jsonify(detail), 409
 
