@@ -54,7 +54,7 @@ INTERVIEW_STEPS: list[dict[str, object]] = [
     {
         'id': 'final_details',
         'phase': 'FINAL_DETAILS',
-        'question': 'Is there anything else about your story, or any further details on something in particular, that you would like included?',
+        'question': 'Is there something else about your story that you would like included?',
         'focus': 'final details, tone, quotes, photos, or personal stories before photo upload',
         'required': 'a final addition, tone preference, quote, story, or explicit nothing else',
     },
