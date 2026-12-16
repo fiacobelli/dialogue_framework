@@ -679,8 +679,10 @@ class SpeechManager {
      */
     _speechParts(text) {
         if (!canSpeakFiller()) return [text];
-        const match = text.match(/^(.+?[.!?])\s+(.+)$/s);
-        const parts = match && match[1].length >= SPLIT_SPEECH_MIN_CHARS ? [match[1], match[2]] : [text];
+        // The first piece ends at the first sentence end at least SPLIT_SPEECH_MIN_CHARS in, so a very
+        // short sentence ("Thank you, Sam.") goes with the next one.
+        const match = text.match(new RegExp(`^(.{${SPLIT_SPEECH_MIN_CHARS},}?[.!?])\\s+(.+)$`, 's'));
+        const parts = match ? [match[1], match[2]] : [text];
         const first = parts[0];
         if (first.length <= SPLIT_LONG_SENTENCE_CHARS) return parts;
         const sentenceEnd = (first.match(/^.+?[.!?](\s|$)/s) || [first])[0].length;

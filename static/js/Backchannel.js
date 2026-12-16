@@ -1,12 +1,11 @@
 /**
- * Backchannel - LUDI's short reaction once the patient has finished, while the reply is prepared:
+ * Backchannel - LUDI's short reaction about a second into the pause after an answer (App.js):
  * a word ("mhm") with a gesture (nod), or nothing, picked at random (chance and lists in config.js).
  * Words only play through SitePal; the browser-voice fallback is skipped because its "ended"
  * event would open the microphone early.
  */
 class Backchannel {
     constructor() {
-        this._choice = null; // this turn's reaction, chosen once (decide) and played once (say)
         this._pendingWord = ''; // a word waiting for its gesture
         this._timers = [];
     }
@@ -16,22 +15,11 @@ class Backchannel {
         this._words().forEach(text => preloadFillerText(text));
     }
 
-    /**
-     * Choose this turn's reaction without playing it, and return its word ('' for none). Called when
-     * the reply is started early; the same choice is then played by say(), so the reply matches it.
-     */
-    decide() {
-        if (!canSpeakFiller()) return '';
-        if (!this._choice) this._choice = this._choose();
-        return this._choice.word;
-    }
-
-    /** React (or not). Returns the word said (sent with the answer so the reply does not repeat it), or ''. */
+    /** React (or not), at random. Returns the word said (sent with the answer so the reply does not repeat it), or ''. */
     say() {
-        const word = this.decide();
-        const choice = canSpeakFiller() ? this._choice : null;
-        this._choice = null;
-        if (word) this._play(word, choice.gesture);
+        if (!canSpeakFiller()) return '';
+        const { word, gesture } = this._choose();
+        if (word) this._play(word, gesture);
         return word;
     }
 

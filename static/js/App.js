@@ -59,9 +59,11 @@ class App {
         speechManager.on('transcript', ({ full }) => ui.showTranscript(full, false));
 
         // Start the reply during the listening pause; the server drops it if the patient goes on.
+        // The backchannel plays now too, about a second into the pause, not at its end; once per answer.
         speechManager.on('earlyTranscript', ({ text, skipPhrase }) => {
             if (dictation.active || skipPhrase || this._replyPending) return;
-            const word = this._turnPhrase ?? backchannel.decide();
+            if (this._turnPhrase === null) this._turnPhrase = backchannel.say();
+            const word = this._turnPhrase;
             speechManager.recordEvent('prefetch_sent', { transcript_words: text.split(/\s+/).length });
             conversationAPI.prefetch(text, word ? { backchannel: word } : {}).catch(() => {});
         });
@@ -70,7 +72,7 @@ class App {
             if (dictation.active) return;
             this._emptyCount = 0;
             ui.showTranscript(transcript, false);
-            // LUDI says a short phrase while the reply is prepared (Backchannel.js), once per answer.
+            // Short answers have no early transcript, so their backchannel plays here (Backchannel.js).
             if (this._turnPhrase === null) this._turnPhrase = skipPhrase ? '' : backchannel.say();
             const phrase = this._turnPhrase;
             await this._processUserInput(transcript, 'voice', phrase ? { backchannel: phrase } : {}, !skipPhrase);

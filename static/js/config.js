@@ -37,7 +37,7 @@ const MAX_REOPENS_PER_ANSWER = 3;
 const HOLD_POLL_MS = 250;     // how often LUDI asks the server whether the reply is ready
 const HOLD_MAX_MS = 20000;    // after this, LUDI asks for the reply anyway
 
-// Backchannels: LUDI's short reaction once the patient has finished (Backchannel.js): a word with a gesture.
+// Backchannels: LUDI's short reaction about a second into the pause after an answer (Backchannel.js): a word with a gesture.
 // Each answer gets one or not at random, with this chance, so the patient cannot tell when it will come.
 const BACKCHANNEL_CHANCE = 0.5;
 const BACKCHANNEL_WORDS = {
@@ -55,8 +55,8 @@ const BACKCHANNEL_GESTURES = {
 const BACKCHANNEL_WORD_DELAY_MS = 450;
 
 // LUDI's first sentence is sent to the avatar on its own when it is at least this long: a shorter piece
-// loads faster than the whole reply, and the rest loads while it plays. Shorter ones ("Thank you, Sam.")
-// stay with the rest, which might not load before they end.
+// loads faster than the whole reply, and the rest loads while it plays. A shorter one ("Thank you, Sam.")
+// goes with the next sentence, since the rest might not load before it ends.
 const SPLIT_SPEECH_MIN_CHARS = 20;
 // A first sentence longer than this is sent in two pieces, cut at a comma: SitePal takes about 20 ms per
 // character to load, so a shorter first piece starts sooner. Both pieces must be at least the given length.
