@@ -198,6 +198,11 @@ def instruction_for(state: dict, awaiting: str, step: dict | None, can_probe: bo
                 'Otherwise, treat what they said as their name: greet them warmly by name in one short sentence, '
                 'do NOT ask any question (the system will explain the interview), '
                 'and put the name in the "name" field.')
+    if awaiting == 'readiness':
+        return ('You asked the patient if they are ready to begin the interview, and they did not clearly say yes. '
+                'If they asked a question or seem unsure, help them briefly, following the rules above. '
+                'If they are not ready, reassure them that there is no rush. '
+                'Do not ask any interview question yet; end by asking if they are ready to begin.')
     next_q = _next_question(state.get('step_index') or 0)
     if can_probe and step:
         # Quoted in the patient's language so the model does not copy English text into its reply.
@@ -252,6 +257,9 @@ def apply_turn(
                      patient_name_source='user_explicit', phase='INTRO',
                      awaiting='readiness', step_index=0)
         return 'ask_readiness', {'sufficient': bool(name), 'reason': 'intro_name'}
+    if awaiting == 'readiness':
+        state.update(phase='INTRO', awaiting='readiness')
+        return 'wait_for_readiness', {'sufficient': False, 'reason': 'not_ready'}
 
     if step:
         answer_kind = 'followup_answer' if awaiting == 'followup_answer' else 'main_answer'
@@ -443,9 +451,10 @@ def run_turn(msg: dict, info_state, llm, system_prompt: str) -> None:
             state['awaiting'], state['phase'] = 'main_answer', 'STORY'
             reply = current_step(state)['question']
             task_type, decision = 'ask_main', {'sufficient': True, 'reason': 'readiness_confirmed'}
-        else:
+        elif not store_user:
             reply = tr("No problem. When you are ready, please say yes.", language)
             task_type, decision = 'wait_for_readiness', {'sufficient': False, 'reason': 'not_ready'}
+        # Anything else (a question, a doubt, a no) is answered by the model below.
     elif story_phase and is_skip_intent(user_input, turn_meta):
         _record_skipped_step(state, step, user_input, awaiting)
         decision = {'sufficient': True, 'reason': 'skip_requested', 'skipped': True}

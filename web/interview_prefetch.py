@@ -14,7 +14,7 @@ from .interview_state import normalize_state
 
 # The server answers one request at a time, so the model call must not run inside the request.
 _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix='interview-prefetch')
-# Turns that are answered by the model (readiness is answered without it).
+# Turns whose model reply is started early (readiness asks the model only when the answer is not a clear yes).
 MODEL_TURNS = {'name', 'main_answer', 'followup_answer'}
 
 
