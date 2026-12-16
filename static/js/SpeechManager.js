@@ -753,10 +753,11 @@ class SpeechManager {
                     this._emit('replyAudioStarted');
                 }
             };
+            // The reply is already on screen, so on an error or a stall LUDI stops waiting and listens again.
             const onError = () => {
                 this.recordEvent('reply_audio_error');
                 if (typeof stopSpeakText === 'function') stopSpeakText();
-                finish(false);
+                finish();
             };
             const onEnd = () => {
                 clearTimeout(giveUpTimer);
@@ -769,7 +770,10 @@ class SpeechManager {
             document.addEventListener('sitePalAudioStarted', onAudioStart);
             document.addEventListener('sitePalTalkEnded', onEnd);
             document.addEventListener('sitePalAudioError', onError);
+            const sitePal = canSpeakFiller(); // the browser voice has no audio-start event to wait for
             parts.forEach(part => speakText(part));
+            // SitePal sometimes never starts the audio: stop waiting instead of freezing the interview.
+            if (sitePal) giveUpTimer = setTimeout(onError, QUEUED_SPEECH_TIMEOUT_MS);
         });
     }
 

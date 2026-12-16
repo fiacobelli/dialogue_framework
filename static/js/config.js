@@ -63,7 +63,7 @@ const SPLIT_SPEECH_MIN_CHARS = 20;
 const SPLIT_LONG_SENTENCE_CHARS = 70;
 const SPLIT_CLAUSE_MIN_CHARS = 30;
 const SPLIT_CLAUSE_REST_MIN_CHARS = 15;
-// If queued speech never starts (e.g. it failed to load), stop waiting for it after this long.
+// If LUDI's speech never starts (e.g. SitePal failed to load it), stop waiting for it after this long and listen.
 const QUEUED_SPEECH_TIMEOUT_MS = 8000;
 
 // Language config for speech recognition
