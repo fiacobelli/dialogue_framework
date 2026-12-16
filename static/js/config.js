@@ -32,10 +32,9 @@ const MAX_REOPENS_PER_ANSWER = 3;
 const HOLD_POLL_MS = 250;     // how often LUDI asks the server whether the reply is ready
 const HOLD_MAX_MS = 20000;    // after this, LUDI asks for the reply anyway
 
-// Backchannels: LUDI's short reaction once the patient has finished (Backchannel.js).
-// Chance of each kind per turn. LUDI never reacts two turns in a row.
-const BACKCHANNEL_ODDS = { none: 0.5, gesture: 0.2, word: 0.2, both: 0.1 };
-// Languages without a list get gestures only.
+// Backchannels: LUDI's short reaction once the patient has finished (Backchannel.js): a word with a gesture.
+// Each answer gets one or not at random, with this chance, so the patient cannot tell when it will come.
+const BACKCHANNEL_CHANCE = 0.5;
 const BACKCHANNEL_WORDS = {
     en: ['uh-huh', 'hmmm', 'mm', 'mhm', 'ok', 'I see', 'right', 'got it', 'mm-hmm'],
     es: ['ajá', 'mm', 'mhm', 'ya veo', 'claro', 'entiendo', 'okey'],
@@ -47,12 +46,17 @@ const BACKCHANNEL_GESTURES = {
     eyebrows: { expression: 'Surprise', amplitude: 0.3, seconds: 1 },
     tilt: { degrees: 135, amplitude: 20, holdMs: 900 },
 };
-// In "both", the word starts after the gesture, because speaking recenters the avatar's head.
+// The word starts after the gesture, because speaking recenters the avatar's head.
 const BACKCHANNEL_WORD_DELAY_MS = 450;
 
 // LUDI's first sentence is sent to the avatar on its own when it is at least this long: it loads about
 // 1-2 s faster than the whole reply, and the rest loads while it plays.
 const SPLIT_SPEECH_MIN_CHARS = 40;
+// A first sentence longer than this is sent in two pieces, cut at a comma: SitePal takes about 20 ms per
+// character to load, so a shorter first piece starts sooner. Both pieces must be at least the given length.
+const SPLIT_LONG_SENTENCE_CHARS = 70;
+const SPLIT_CLAUSE_MIN_CHARS = 30;
+const SPLIT_CLAUSE_REST_MIN_CHARS = 15;
 // If queued speech never starts (e.g. it failed to load), stop waiting for it after this long.
 const QUEUED_SPEECH_TIMEOUT_MS = 8000;
 

@@ -672,11 +672,20 @@ class SpeechManager {
         }
     }
 
-    /** [first sentence, rest] so the avatar can start sooner; [text] when splitting would not help. */
+    /**
+     * The pieces sent to the avatar, so it can start sooner: the first sentence on its own, and a long
+     * first sentence cut once more at a comma. [text] when splitting would not help.
+     */
     _speechParts(text) {
+        if (!canSpeakFiller()) return [text];
         const match = text.match(/^(.+?[.!?])\s+(.+)$/s);
-        const split = canSpeakFiller() && match && match[1].length >= SPLIT_SPEECH_MIN_CHARS;
-        return split ? [match[1], match[2]] : [text];
+        const parts = match && match[1].length >= SPLIT_SPEECH_MIN_CHARS ? [match[1], match[2]] : [text];
+        const first = parts[0];
+        if (first.length <= SPLIT_LONG_SENTENCE_CHARS) return parts;
+        const sentenceEnd = (first.match(/^.+?[.!?](\s|$)/s) || [first])[0].length;
+        const comma = first.slice(0, sentenceEnd).match(new RegExp(`^(.{${SPLIT_CLAUSE_MIN_CHARS},}?,)\\s+`, 's'));
+        if (!comma || sentenceEnd - comma[0].length < SPLIT_CLAUSE_REST_MIN_CHARS) return parts;
+        return [comma[1], first.slice(comma[0].length), ...parts.slice(1)];
     }
 
     /**
@@ -700,7 +709,8 @@ class SpeechManager {
             this._late = null;
         }
 
-        this.recordEvent('tts_started');
+        const parts = this._speechParts(text);
+        this.recordEvent('tts_started', { first_part_chars: parts[0].length });
         this._speakStartTime = performance.now();
         this._emit('speakStart', { text });
 
@@ -755,7 +765,7 @@ class SpeechManager {
             document.addEventListener('sitePalAudioStarted', onAudioStart);
             document.addEventListener('sitePalTalkEnded', onEnd);
             document.addEventListener('sitePalAudioError', onError);
-            this._speechParts(text).forEach(part => speakText(part));
+            parts.forEach(part => speakText(part));
         });
     }
 

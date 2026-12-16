@@ -45,6 +45,7 @@ ALLOWED_EVENT_TYPES = {
     'mic_preflight_result',
     'backchannel_played',
     'backchannel_word_dropped',
+    'backchannel_audio_started',
     'prefetch_sent',
     'reply_audio_started',
     'reply_audio_error',
@@ -89,6 +90,8 @@ ALLOWED_EVENT_METADATA = {
     'gesture',
     'after_turn_end_ms',
     'overlap_ms',
+    'delay_ms',
+    'first_part_chars',
 }
 
 

@@ -121,6 +121,7 @@
             window.sitePalCancelled += window.sitePalWaiting;
             window.sitePalWaiting = 0;
             silencePlayingAudio();
+            document.dispatchEvent(new Event('sitePalSpeechStopped'));
             if (!window.sitePalReady && window.speechSynthesis) {
                 try {
                     window.speechSynthesis.pause();

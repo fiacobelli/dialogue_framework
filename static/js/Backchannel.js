@@ -1,14 +1,11 @@
 /**
  * Backchannel - LUDI's short reaction once the patient has finished, while the reply is prepared:
- * a word ("mhm"), a gesture (nod), both, or nothing, picked at random (odds and lists in config.js).
- * LUDI never reacts two turns in a row and never uses the same word twice in a row.
+ * a word ("mhm") with a gesture (nod), or nothing, picked at random (chance and lists in config.js).
  * Words only play through SitePal; the browser-voice fallback is skipped because its "ended"
  * event would open the microphone early.
  */
 class Backchannel {
     constructor() {
-        this._reactedLastTurn = false;
-        this._lastWord = '';
         this._choice = null; // this turn's reaction, chosen once (decide) and played once (say)
         this._pendingWord = ''; // a word waiting for its gesture
         this._timers = [];
@@ -34,19 +31,14 @@ class Backchannel {
         const word = this.decide();
         const choice = canSpeakFiller() ? this._choice : null;
         this._choice = null;
-        if (!choice) return '';
-        this._reactedLastTurn = Boolean(word || choice.gesture);
-        if (word) this._lastWord = word;
-        if (this._reactedLastTurn) this._play(word, choice.gesture);
+        if (word) this._play(word, choice.gesture);
         return word;
     }
 
     _choose() {
-        const kind = this._reactedLastTurn ? 'none' : this._roll();
-        const word = (kind === 'word' || kind === 'both') ? this._pickWord() : '';
-        // No word list for this language: a gesture instead.
-        const gesture = kind !== 'none' && (kind !== 'word' || !word) ? pick(Object.keys(BACKCHANNEL_GESTURES)) : '';
-        return { word, gesture };
+        const words = this._words();
+        if (!words.length || Math.random() >= BACKCHANNEL_CHANCE) return { word: '', gesture: '' };
+        return { word: pick(words), gesture: pick(Object.keys(BACKCHANNEL_GESTURES)) };
     }
 
     /** The reply is here (or the wait is over): cancel anything still to come. */
@@ -61,29 +53,41 @@ class Backchannel {
         return BACKCHANNEL_WORDS[window.APP_LANG] || [];
     }
 
-    _roll() {
-        let r = Math.random();
-        for (const [kind, odds] of Object.entries(BACKCHANNEL_ODDS)) {
-            if ((r -= odds) < 0) return kind;
-        }
-        return 'none';
-    }
-
-    _pickWord() {
-        const words = this._words().filter(w => w !== this._lastWord);
-        return words.length ? pick(words) : '';
-    }
-
     _play(word, gesture) {
-        const shown = gesture ? this._gesture(gesture) : '';
+        const shown = this._gesture(gesture);
         speechManager.recordEvent('backchannel_played', { phrase: word, gesture: shown });
-        if (word && gesture) {
-            this._pendingWord = word; // stop() records it as dropped if the reply comes first
-            this._later(BACKCHANNEL_WORD_DELAY_MS, () => {
-                this._pendingWord = '';
-                speakFillerText(word);
+        this._pendingWord = word; // stop() records it as dropped if the reply comes first
+        this._later(BACKCHANNEL_WORD_DELAY_MS, () => {
+            this._pendingWord = '';
+            this._logStart(word);
+            speakFillerText(word);
+        });
+    }
+
+    /**
+     * Record when the word is actually heard. Audio already queued ahead of it starts first; if speech
+     * is stopped, or nothing starts in time, nothing is recorded.
+     */
+    _logStart(word) {
+        let ahead = window.sitePalWaiting || 0;
+        const calledAt = performance.now();
+        const done = () => {
+            clearTimeout(timer);
+            document.removeEventListener('sitePalAudioStarted', onStart);
+            document.removeEventListener('sitePalAudioError', done);
+            document.removeEventListener('sitePalSpeechStopped', done);
+        };
+        const onStart = () => {
+            if (ahead > 0) { ahead -= 1; return; }
+            done();
+            speechManager.recordEvent('backchannel_audio_started', {
+                phrase: word, delay_ms: Math.round(performance.now() - calledAt),
             });
-        } else if (word) speakFillerText(word);
+        };
+        const timer = setTimeout(done, QUEUED_SPEECH_TIMEOUT_MS);
+        document.addEventListener('sitePalAudioStarted', onStart);
+        document.addEventListener('sitePalAudioError', done);
+        document.addEventListener('sitePalSpeechStopped', done);
     }
 
     /** Returns the gesture actually shown ('' if none could be). */
