@@ -9,7 +9,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: safe center;
-    padding: clamp(20px, 4vw, 48px);
+    padding: clamp(12px, 3vh, 32px) clamp(16px, 4vw, 48px);
     background: linear-gradient(150deg, #FEF3E8 0%, #FEF6EC 60%, #FFF8F2 100%);
     animation: fade-in 0.5s ease-out both;
     transition: opacity 0.4s ease-out;
@@ -23,33 +23,27 @@
 
 .selection-header {
     text-align: center;
-    margin-bottom: clamp(24px, 4vw, 40px);
+    margin-bottom: clamp(10px, 2vh, 20px);
 }
 
 .selection-header h1 {
     font-size: clamp(28px, 5vw, 42px);
     font-weight: 700;
     color: #1C1917;
-    margin-bottom: 10px;
-}
-
-.selection-header p {
-    font-size: clamp(20px, 2.5vw, 22px);
-    color: #78716C;
 }
 
 .avatar-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(14px, 2.5vw, 22px);
-    margin-bottom: clamp(28px, 4vw, 44px);
+    gap: clamp(10px, 2vh, 22px);
+    margin-bottom: clamp(12px, 2.5vh, 28px);
     width: 100%;
     max-width: 720px;
 }
 
 .participant-entry {
     max-width: 360px;
-    margin-bottom: 24px;
+    margin-bottom: clamp(12px, 2vh, 24px);
 }
 
 @media (min-width: 600px) {
@@ -62,7 +56,7 @@
     background: #FFFDF9;
     border: 2.5px solid #F0E9E2;
     border-radius: 20px;
-    padding: 16px;
+    padding: clamp(6px, 1.2vh, 16px);
     cursor: pointer;
     transition: all 0.2s ease-out;
     width: 100%;
@@ -139,7 +133,14 @@
     box-shadow: none;
     cursor: not-allowed;
 }
-.lang-toggle { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.lang-toggle { display: flex; justify-content: center; gap: 8px; margin-bottom: clamp(6px, 1.5vh, 16px); }
 .lang-toggle a { padding: 8px 18px; border: 2px solid currentColor; border-radius: 999px; text-decoration: none; color: inherit; font-weight: 600; }
 .lang-toggle a[aria-current="true"] { background: #E86F2C; border-color: #E86F2C; color: #fff; }
-    
+
+/* Cards shrink with the screen height, so the avatars, Participant ID and Start fit without scrolling.
+   The rest of the page takes about --picker-rest; the rows of cards share what is left (a card is about 1.25 times as tall as wide). */
+.avatar-picker { --picker-rest: 420px; }
+.avatar-option { max-width: min(200px, calc((100dvh - var(--picker-rest)) / 3 * 0.8)); }
+@media (min-width: 600px) {
+    .avatar-option { max-width: min(200px, calc((100dvh - var(--picker-rest)) / 2 * 0.8)); }
+}
