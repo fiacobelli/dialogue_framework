@@ -316,6 +316,7 @@ class SpeechManager {
                 onnxWASMBasePath: runtimeUrl ? { [VAD_RUNTIME_FILE]: runtimeUrl } : vadAssetPath,
                 model: 'legacy',
                 redemptionFrames: VAD_REDEMPTION_FRAMES,
+                preSpeechPadFrames: VAD_PRE_PAD_FRAMES,
                 onSpeechStart: () => this._onVADSpeechStart(),
                 onSpeechEnd: (audio) => this._onVADSpeechEnd(audio),
                 onVADMisfire: () => this._onVADMisfire(),
@@ -747,6 +748,7 @@ class SpeechManager {
                     clearTimeout(lateTimer);
                     this._closeLateWindow();
                     this.recordEvent('reply_audio_started');
+                    this._emit('replyAudioStarted');
                 }
             };
             const onError = () => {

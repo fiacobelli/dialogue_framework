@@ -25,6 +25,7 @@ class App {
         this._startupTimeoutHandle = null;
         this._replyPending = false;
         this._turnPhrase = null; // this answer's backchannel word ('' for none), kept if the answer re-opens
+        this._preloadNext = ''; // see the replyAudioStarted handler
     }
 
     async init() {
@@ -77,6 +78,13 @@ class App {
 
         // The patient went on before LUDI asked for its reply: the answer re-opened (SpeechManager).
         speechManager.on('reopened', () => turnHold.cancel());
+        // Text the server knows comes next (the first question, while LUDI waits for "yes"): load it into
+        // SitePal once the current reply has started, so it does not slow that reply down.
+        speechManager.on('replyAudioStarted', () => {
+            const text = this._preloadNext;
+            this._preloadNext = '';
+            if (text) speechManager._speechParts(text).forEach(part => preloadFillerText(part));
+        });
         speechManager.on('listening', () => { this._turnPhrase = null; });
 
         speechManager.on('empty', async ({ reason } = {}) => {
@@ -654,6 +662,7 @@ class App {
                 return;
             }
 
+            this._preloadNext = data.preload || '';
             await speechManager.speak(data.prompt);
         } catch (err) {
             ui.setStatus(T('Failed to send. Please try again.'));

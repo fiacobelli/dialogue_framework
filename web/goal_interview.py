@@ -287,11 +287,8 @@ def emit(msg, info_state, state, previous_state, answered_turn, task_type, decis
     # model's acknowledgement (drop any question it voiced on its own) and append the
     # canonical next question verbatim, so a chatty model can never skip or substitute it.
     if task_type in ADVANCE_TASKS and asked_step:
-        question = tr(asked_step['question'], lang)
         step_index = int(state.get('step_index') or 0)
-        cue = PROGRESS_CUES.get(step_index)
-        if cue and step_index != int(previous_state.get('step_index') or 0):
-            question = f"{tr(cue, lang)} {question}"
+        question = section_question(step_index, step_index != int(previous_state.get('step_index') or 0), lang)
         norm_reply = (reply or '').strip().lower()
         norm_user = (user_input or '').strip().lower()
         echoed = bool(norm_reply) and (norm_reply in norm_user or norm_user in norm_reply)
@@ -339,7 +336,16 @@ def emit(msg, info_state, state, previous_state, answered_turn, task_type, decis
     }
     msg['llm_latency_ms'] = latency
     msg[MSG.RESPONSE] = reply
+    # Waiting for "yes": the browser can load the first question now, so it plays at once (routes_api.py).
+    msg['preload'] = section_question(0, False, lang) if state.get('awaiting') == 'readiness' else ''
     return reply
+
+
+def section_question(step_index: int, new_section: bool, lang: str) -> str:
+    """A section's main question as LUDI asks it, with its progress cue when the section is new."""
+    question = tr(INTERVIEW_STEPS[step_index]['question'], lang)
+    cue = PROGRESS_CUES.get(step_index)
+    return f"{tr(cue, lang)} {question}" if cue and new_section else question
 
 
 def build_model_request(state: dict, history: list, user_input: str, turn_meta: dict, language: str,

@@ -44,6 +44,8 @@ def start_prefetch(session: dict, user_input: str, turn_meta: dict) -> str | Non
     current = session['msg'].get('_prefetch')
     if current and current[0] == key and not _failed(current[1]):
         return 'ready' if current[1].done() else 'running'
+    if current:
+        current[1].cancel()  # out of date: drop it if it has not started (a running call cannot be stopped)
     future = _executor.submit(_timed_call, goal.llm, llm_history, prompt, can_probe, session_id)
     session['msg']['_prefetch'] = (key, future, time.perf_counter())
     return 'running'

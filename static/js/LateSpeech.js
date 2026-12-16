@@ -33,13 +33,13 @@ class LateSpeech {
     }
 
     /**
-     * A sound ended with audio. The VAD's audio holds one frame before the speech and the silent tail
-     * after it. The speech in between is LUDI's echo only if it lies inside LUDI's own audio; when
+     * A sound ended with audio. The VAD's audio holds VAD_PRE_PAD_FRAMES before the speech and the silent
+     * tail after it. The speech in between is LUDI's echo only if it lies inside LUDI's own audio; when
      * unsure, it is the patient. Returns the log entry; its reason is 'speech' or 'echo'.
      */
     soundEnded(audioMs) {
         const end = this._now();
-        const entry = this._entry(end - audioMs + VAD_FRAME_MS, end - VAD_TAIL_MS);
+        const entry = this._entry(end - audioMs + VAD_PRE_PAD_FRAMES * VAD_FRAME_MS, end - VAD_TAIL_MS);
         entry.reason = entry.speech_duration_ms - entry.overlap_ms <= VAD_FRAME_MS ? 'echo' : 'speech';
         return entry;
     }

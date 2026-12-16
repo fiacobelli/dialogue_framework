@@ -10,17 +10,22 @@ window.history.replaceState(null, '', `?${URL_OPTIONS}`);
 
 // Turn-finalization thresholds for automatic, low-burden patient speech input.
 // These waits only start after the patient has spoken; before that, LUDI keeps listening.
-const VAD_REDEMPTION_FRAMES = 10;   // ~96 ms per frame: about 1 second of silence ends a speech segment
-const VAD_FRAME_MS = 96;
-const VAD_TAIL_MS = 960;
+// A speech segment ends after about half a second of silence, so the transcript (and the model reply
+// started from it) begins early; the answer itself still ends only after LATENCY_SECONDS of silence.
+const VAD_REDEMPTION_FRAMES = 5;
+const VAD_FRAME_MS = 96;            // one VAD frame (1536 samples at 16 kHz)
+const VAD_TAIL_MS = VAD_REDEMPTION_FRAMES * VAD_FRAME_MS;
+// Frames kept before each segment's speech, so a word after a short pause is not clipped.
+const VAD_PRE_PAD_FRAMES = 2;
 const VAD_RUNTIME_FILE = 'ort-wasm-simd.wasm';
 const TURN_IDLE_PROMPT_MS = 8000;
-const TURN_POST_SPEECH_PROMPT_MS = 2500;
 // Total silence before an open answer is sent = LATENCY_SECONDS (VAD tail + this grace).
 const TURN_POST_SPEECH_GRACE_MS = Math.max(0, LATENCY_SECONDS * 1000 - VAD_TAIL_MS);
-// Short answers (name, yes/no) are sent as soon as the VAD hears the patient stop (about 1 second).
+// "Still listening" status after a pause; only shown when the pause is longer than the one that sends the answer.
+const TURN_POST_SPEECH_PROMPT_MS = TURN_POST_SPEECH_GRACE_MS + 500;
+// Short answers (name, yes/no) are sent after about 1 second of silence.
 const SHORT_ANSWER_KINDS = ['name', 'readiness'];
-const SHORT_ANSWER_GRACE_MS = 0;
+const SHORT_ANSWER_GRACE_MS = Math.max(0, 960 - VAD_TAIL_MS);
 const TURN_MAX_WAIT_FOR_SPEECH_MS = 65000;
 // After an answer ends, LUDI listens on until its reply starts (LateSpeech.js). A sound that lies inside
 // LUDI's own audio, or up to this long after it, is LUDI's voice heard by the microphone, not the patient.

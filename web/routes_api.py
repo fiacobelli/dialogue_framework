@@ -372,6 +372,7 @@ def _process_chat_turn(s, session_id, nlu_input, turn_meta):
         'done': done,
         'progress': _progress(info_state, phase),
         'expected_answer_kind': (context.get('outgoing_turn') or {}).get('expected_answer_kind'),
+        'preload': msg.pop('preload', '') or '',  # text to load ahead of the next reply (goal_interview.emit)
     }
 
 
