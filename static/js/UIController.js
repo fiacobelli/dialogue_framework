@@ -328,10 +328,7 @@ class UIController {
         const img = document.getElementById('qrCode');
         const link = document.getElementById('uploadLink');
         if (img) img.src = qrImage;
-        if (link) {
-            link.href = uploadUrl;
-            link.textContent = uploadUrl;
-        }
+        if (link) link.href = uploadUrl;
     }
 
     setPhotoStatus(message, type = 'info') {
@@ -345,15 +342,7 @@ class UIController {
         const el = document.getElementById('photoProgress');
         const safeCount = Number(count || 0);
         const safeMax = Number(max || 3);
-        if (el) {
-            if (safeCount >= safeMax) {
-                el.textContent = `${safeMax}/${safeMax} photos received`;
-            } else if (safeCount > 0) {
-                el.textContent = `${safeCount} of ${safeMax} photos received`;
-            } else {
-                el.textContent = T('Waiting for photos from phone or this device');
-            }
-        }
+        if (el) el.textContent = T('{count} of {max} photos added', { count: Math.min(safeCount, safeMax), max: safeMax });
         this.updateContinueWithPhotos(count, max);
     }
 
@@ -372,16 +361,16 @@ class UIController {
         const role = escapeHtml(item.photo_role || 'general');
         const guidance = {
             before: {
-                label: T('Photo 1'),
-                description: T('Who I am')
+                label: T('Who I am'),
+                description: T('Photo 1')
             },
             during: {
-                label: T('Photo 2'),
-                description: T('My kidney journey')
+                label: T('My kidney journey'),
+                description: T('Photo 2')
             },
             hope: {
-                label: T('Photo 3'),
-                description: T('Hope after transplant')
+                label: T('My hope after transplant'),
+                description: T('Photo 3')
             },
             general: {
                 label: T('Story photo'),

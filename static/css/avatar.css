@@ -888,27 +888,6 @@
     padding: 14px 16px;
 }
 
-.qr-section {
-    text-align: center;
-    padding: 14px;
-    border: 1px solid #F0E9E2;
-    border-radius: 12px;
-    background: #FFFDF9;
-    margin: 14px 0;
-}
-
-#qrCode {
-    display: block;
-    max-width: 200px;
-    width: 100%;
-    margin: 12px auto;
-}
-
-.upload-link-line {
-    font-size: 18px;
-    word-break: break-all;
-}
-
 #photoProgress {
     font-weight: 700;
     color: #1C1917;
@@ -942,17 +921,6 @@
     background: #FEF2F2;
     border-color: #FECACA;
     color: #991B1B;
-}
-
-.photo-consent-note {
-    background: #EFF6FF;
-    border: 1px solid #BFDBFE;
-    border-radius: 12px;
-    color: #1E3A8A !important;
-    font-size: 18px;
-    margin: 10px auto 0;
-    max-width: 520px;
-    padding: 10px 12px;
 }
 
 .photo-grid {
@@ -1240,7 +1208,7 @@
     font-size: clamp(30px, 3.4vw, 42px);
 }
 
-#conversation-screen.post-interview-mode :is(.photo-status, .photo-consent-note, .upload-link-line, .hero-photo-picker-copy span, .publication-consent) {
+#conversation-screen.post-interview-mode :is(.photo-status, .hero-photo-picker-copy span, .publication-consent) {
     font-size: 20px;
 }
 
@@ -1280,7 +1248,6 @@
 #conversation-screen.post-interview-mode .photo-slot strong { font-size: 22px; }
 #conversation-screen.post-interview-mode .photo-slot small { font-size: 18px; }
 #conversation-screen.post-interview-mode .photo-slot img { height: 150px; }
-#conversation-screen.post-interview-mode #qrCode { max-width: 260px; }
 
 #conversation-screen.post-interview-mode .share-btn {
     min-height: 60px;
@@ -1295,37 +1262,6 @@
     max-width: 560px;
     text-align: center;
 }
-
-/* Photo screen: one column. The 3 slots come first with the count under them, the phone (QR)
-   option is a compact row below, then Continue, so everything fits a landscape tablet. */
-#conversation-screen.post-interview-mode .photo-consent-note {
-    background: none;
-    border: none;
-    color: #57534E !important;
-    padding: 0;
-    max-width: 760px;
-}
-
-#conversation-screen.post-interview-mode .photo-section .photo-grid { margin: 20px 0 8px; }
-/* Shorter slots on short (landscape) screens so Continue stays visible without scrolling. */
-#conversation-screen.post-interview-mode .photo-section .photo-slot {
-    width: clamp(160px, min(20vw, 25vh), 220px);
-    min-height: clamp(160px, min(20vw, 25vh), 220px);
-}
-#conversation-screen.post-interview-mode #photoProgress { margin: 0 0 8px; }
-
-#conversation-screen.post-interview-mode .qr-section {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    column-gap: 20px;
-    max-width: 640px;
-    margin: 8px auto 0;
-    padding: 12px 16px;
-}
-
-#conversation-screen.post-interview-mode .qr-section p { text-align: left; margin: 0; }
-#conversation-screen.post-interview-mode #qrCode { grid-row: 1 / span 2; max-width: 110px; margin: 0; }
 
 /* Preview screen: a link at the top jumps to the changes, which sit in one column under the
    preview; the microphone sits beside the text box (say it or type it), and Finish is set apart

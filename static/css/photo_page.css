@@ -1,0 +1,125 @@
+/* Photo screen after the interview: the photo boxes on the left, the phone (QR) card on the
+   right, split by a thin line. On narrow screens the card moves under the photos.
+   Rules start with #conversation-screen.post-interview-mode so they win over avatar.css. */
+#conversation-screen.post-interview-mode .photo-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    align-items: center;
+    column-gap: 48px;
+}
+
+#conversation-screen.post-interview-mode .photo-main {
+    border-right: 1px solid #EDE4DC;
+    padding-right: 48px;
+}
+
+#conversation-screen.post-interview-mode .photo-main .eyebrow { margin-bottom: 4px; }
+#conversation-screen.post-interview-mode .photo-main h2 { margin-bottom: 8px; }
+
+#conversation-screen.post-interview-mode .photo-intro {
+    color: #57534E;
+    margin: 0 auto;
+    max-width: 560px;
+}
+
+#conversation-screen.post-interview-mode .photo-layout .photo-grid {
+    flex-wrap: nowrap;
+    gap: 16px;
+    margin: 24px 0 12px;
+}
+
+/* Square boxes that shrink on short screens so Continue stays visible without scrolling. */
+#conversation-screen.post-interview-mode .photo-layout .photo-slot {
+    width: clamp(130px, min(15vw, 26vh), 210px);
+    min-height: clamp(130px, min(15vw, 26vh), 210px);
+    flex: 0 1 auto;
+}
+
+#conversation-screen.post-interview-mode .photo-layout .photo-slot strong { font-size: 20px; }
+#conversation-screen.post-interview-mode .photo-layout .photo-slot small { font-size: 16px; }
+
+#conversation-screen.post-interview-mode .photo-layout #photoProgress {
+    color: #57534E;
+    font-weight: 500;
+    margin: 0 0 16px;
+}
+
+#conversation-screen.post-interview-mode .qr-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 24px 20px;
+    border: 1px solid #EDE4DC;
+    border-radius: 16px;
+    background: #FFFFFF;
+    text-align: center;
+}
+
+#conversation-screen.post-interview-mode .qr-card p { margin: 0; text-align: center; }
+
+#conversation-screen.post-interview-mode .qr-card-label {
+    color: #78716C;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+#conversation-screen.post-interview-mode #qrCode {
+    display: block;
+    width: 100%;
+    max-width: 170px;
+    margin: 8px auto;
+    border: 1px solid #F0E9E2;
+    border-radius: 8px;
+}
+
+#conversation-screen.post-interview-mode .qr-card-title {
+    color: #1C1917;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+#conversation-screen.post-interview-mode .qr-card-note { font-size: 17px; line-height: 1.4; }
+
+#conversation-screen.post-interview-mode .qr-card-link {
+    color: #C45D20;
+    font-size: 16px;
+    margin-top: 6px;
+}
+
+@media (max-width: 900px) {
+    #conversation-screen.post-interview-mode .photo-layout {
+        grid-template-columns: 1fr;
+        row-gap: 28px;
+    }
+
+    #conversation-screen.post-interview-mode .photo-main {
+        border-right: none;
+        padding-right: 0;
+    }
+
+    #conversation-screen.post-interview-mode .photo-layout .photo-grid { gap: 10px; }
+
+    /* Three equal boxes in one row, so no box drops onto a line of its own. */
+    #conversation-screen.post-interview-mode .photo-layout .photo-slot {
+        flex: 1 1 0;
+        width: auto;
+        max-width: 200px;
+        min-height: clamp(120px, 34vw, 200px);
+        padding: 8px;
+    }
+
+    #conversation-screen.post-interview-mode .qr-card {
+        width: 100%;
+        max-width: 320px;
+        margin: 0 auto;
+    }
+}
+
+@media (max-width: 600px) {
+    #conversation-screen.post-interview-mode .photo-layout .photo-slot strong { font-size: 15px; }
+    #conversation-screen.post-interview-mode .photo-layout .photo-slot small { font-size: 13px; }
+    #conversation-screen.post-interview-mode .photo-layout .photo-slot img { height: 90px; }
+}

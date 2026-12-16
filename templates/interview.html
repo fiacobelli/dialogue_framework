@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/interview.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/photo_page.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/microsite_tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/microsite_campaign.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/donor_page.css') }}">
@@ -225,43 +226,46 @@
             </div>
 
             <div class="photo-section" id="photoSection">
-                <p class="eyebrow">{{ t('Story complete') }}</p>
-                <h2>{{ t('Add Photos') }}</h2>
-                <p>{{ t('Add up to three photos for your page.') }}</p>
-                <p class="photo-consent-note">
-                    {{ t('Only choose photos you are comfortable sharing with others.') }}
-                </p>
+                <div class="photo-layout">
+                    <div class="photo-main">
+                        <p class="eyebrow">{{ t('Story complete') }}</p>
+                        <h2>{{ t('Add your photos') }}</h2>
+                        <p class="photo-intro">{{ t("Choose up to 3 photos you're comfortable sharing. Tap a box to add one.") }}</p>
 
-                <div class="photo-grid">
-                    <div class="photo-slot" id="photo0" role="button" tabindex="0" title="{{ t('Choose photo') }}" data-role="before">
-                        <span class="photo-slot-plus">+</span>
-                        <strong>{{ t('Photo 1') }}</strong>
-                        <small>{{ t('Who I am') }}</small>
+                        <div class="photo-grid">
+                            <div class="photo-slot" id="photo0" role="button" tabindex="0" title="{{ t('Choose photo') }}" data-role="before">
+                                <span class="photo-slot-plus">+</span>
+                                <strong>{{ t('Who I am') }}</strong>
+                                <small>{{ t('Photo 1') }}</small>
+                            </div>
+                            <div class="photo-slot" id="photo1" role="button" tabindex="0" title="{{ t('Choose photo') }}" data-role="during">
+                                <span class="photo-slot-plus">+</span>
+                                <strong>{{ t('My kidney journey') }}</strong>
+                                <small>{{ t('Photo 2') }}</small>
+                            </div>
+                            <div class="photo-slot" id="photo2" role="button" tabindex="0" title="{{ t('Choose photo') }}" data-role="hope">
+                                <span class="photo-slot-plus">+</span>
+                                <strong>{{ t('My hope after transplant') }}</strong>
+                                <small>{{ t('Photo 3') }}</small>
+                            </div>
+                        </div>
+                        <p id="photoProgress">{{ t('{count} of {max} photos added', count=0, max=3) }}</p>
+                        <div id="photoStatus" class="photo-status" aria-live="polite"></div>
+                        <input type="file" id="photoInput" accept="image/*" multiple style="display:none">
+
+                        <button class="secondary-action-btn" type="button" id="continueWithPhotosBtn" disabled>
+                            {{ t('Continue with these photos') }}
+                        </button>
                     </div>
-                    <div class="photo-slot" id="photo1" role="button" tabindex="0" title="{{ t('Choose photo') }}" data-role="during">
-                        <span class="photo-slot-plus">+</span>
-                        <strong>{{ t('Photo 2') }}</strong>
-                        <small>{{ t('My kidney journey') }}</small>
-                    </div>
-                    <div class="photo-slot" id="photo2" role="button" tabindex="0" title="{{ t('Choose photo') }}" data-role="hope">
-                        <span class="photo-slot-plus">+</span>
-                        <strong>{{ t('Photo 3') }}</strong>
-                        <small>{{ t('My hope after transplant') }}</small>
-                    </div>
+
+                    <aside id="qrSection" class="qr-section qr-card" style="display:none;">
+                        <p class="qr-card-label">{{ t('Or use your phone') }}</p>
+                        <img id="qrCode" alt="{{ t('Mobile upload QR code') }}">
+                        <p class="qr-card-title">{{ t('Scan with your camera') }}</p>
+                        <p class="qr-card-note">{{ t('Photos you add on your phone appear here automatically.') }}</p>
+                        <a id="uploadLink" class="qr-card-link" href="#" target="_blank">{{ t('Open upload page') }}</a>
+                    </aside>
                 </div>
-                <p id="photoProgress">{{ t('{count}/3 photos uploaded', count=0) }}</p>
-                <div id="photoStatus" class="photo-status" aria-live="polite"></div>
-                <input type="file" id="photoInput" accept="image/*" multiple style="display:none">
-
-                <div id="qrSection" class="qr-section" style="display:none;">
-                    <p>{{ t('Scan to add photos from your phone.') }}</p>
-                    <img id="qrCode" alt="{{ t('Mobile upload QR code') }}">
-                    <p class="upload-link-line">{{ t('Or open:') }} <a id="uploadLink" href="#" target="_blank"></a></p>
-                </div>
-
-                <button class="secondary-action-btn" type="button" id="continueWithPhotosBtn" disabled>
-                    {{ t('Continue with these photos') }}
-                </button>
             </div>
 
             <div id="generateSection" class="generate-section" style="display:none;">
