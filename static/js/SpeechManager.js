@@ -64,6 +64,12 @@ class SpeechManager {
         this._speakEndTime = null;
         this._vadFireTime = null;
 
+        this._late = null; // LateSpeech: listening on after an answer, until LUDI's reply starts (holdTurn)
+        this._turnEndedAt = null;
+        // LUDI's own audio, so its voice heard by the microphone is not taken for the patient's.
+        document.addEventListener('sitePalAudioStarted', () => this._late?.ludiAudioStarted());
+        document.addEventListener('sitePalTalkEnded', () => this._late?.ludiAudioEnded());
+
         this._loadVoices();
     }
 
@@ -353,6 +359,10 @@ class SpeechManager {
     }
 
     _onVADSpeechStart() {
+        if (this._late) {
+            this._late.soundStarted();
+            return;
+        }
         this._speechDetectedCount++;
         if (this._vadFireTime === null) {
             this._vadFireTime = performance.now();
@@ -362,6 +372,10 @@ class SpeechManager {
     }
 
     _onVADSpeechEnd(audio) {
+        if (this._late) {
+            this._onLateSound(audio);
+            return;
+        }
         this.recordEvent('vad_speech_end');
         if (this._transcribing) return;
         if (!audio || !audio.length) return;
@@ -420,6 +434,10 @@ class SpeechManager {
     }
 
     _onVADMisfire() {
+        if (this._late) {
+            this.recordEvent('late_speech', this._late.soundMisfired());
+            return;
+        }
         this.recordEvent('vad_misfire');
         this._finalizer.speechMisfire();
     }
@@ -436,12 +454,50 @@ class SpeechManager {
 
     _commitFinalizedAudio(snapshot = {}) {
         this._finalizationSnapshot = snapshot;
-        if (this._vadReady && this._vad) this._vad.pause();
+        this._turnEndedAt = performance.now();
+        this._pauseVAD();
         this._transcribeAndFinish(snapshot);
     }
 
-    _abortListening(snapshot = {}) {
+    /**
+     * The answer has gone on to LUDI: listen on until LUDI's reply starts, to hear speech that comes
+     * late (LateSpeech.js). Returns this listening window, for closeTurn().
+     */
+    holdTurn() {
+        if (!this._vadReady || !this._vad) return null;
+        this._late = new LateSpeech(this._turnEndedAt);
+        this._vad.start();
+        return this._late;
+    }
+
+    /** LUDI is asking for its reply: from now on, late speech is only logged. */
+    replyRequested() {
+        this._late?.requestReply();
+    }
+
+    /** Stop listening after the answer, unless that window has already closed (e.g. a new turn began). */
+    closeTurn(late) {
+        if (late && this._late === late) this._closeLateWindow();
+    }
+
+    _closeLateWindow() {
+        if (!this._late) return;
+        this._pauseVAD();
+        this._late = null;
+    }
+
+    _onLateSound(audio) {
+        this.recordEvent('late_speech', this._late.soundEnded(Math.round((audio?.length || 0) / 16)));
+    }
+
+    /** Pause the VAD. It drops a sound it is hearing without an event, so that sound is logged here. */
+    _pauseVAD() {
+        if (this._late?.hearing) this.recordEvent('late_speech', this._late.soundCut());
         if (this._vadReady && this._vad) this._vad.pause();
+    }
+
+    _abortListening(snapshot = {}) {
+        this._pauseVAD();
         this._dropEarlyTranscript();
         this._audioChunks = [];
         this.turnManager.reset();
@@ -457,7 +513,7 @@ class SpeechManager {
             return;
         }
         this._transcribing = true;
-        if (this._vadReady && this._vad) this._vad.pause();
+        this._pauseVAD();
 
         const chunks = this._audioChunks;
         this._audioChunks = [];
@@ -571,6 +627,7 @@ class SpeechManager {
         this._vadFireTime = null;
 
         if (!this.turnManager.startUserTurn()) return false;
+        this._late = null; // a new answer: what the VAD hears now belongs to it
         this._vad.start();
 
         this.recordEvent('listening_started');
@@ -605,7 +662,16 @@ class SpeechManager {
             return Promise.reject(new Error('Cannot speak now'));
         }
 
-        if (this._vadReady && this._vad) this._vad.pause();
+        // After an answer, keep listening until the reply itself is heard, not a backchannel word queued
+        // before it. The browser voice has no audio-start event, so it stops listening now.
+        let queuedBefore = window.sitePalWaiting || 0;
+        let lateTimer = null;
+        if (this._late && canSpeakFiller()) {
+            lateTimer = setTimeout(() => this._closeLateWindow(), QUEUED_SPEECH_TIMEOUT_MS);
+        } else {
+            this._pauseVAD();
+            this._late = null;
+        }
 
         this.recordEvent('tts_started');
         this._speakStartTime = performance.now();
@@ -619,6 +685,8 @@ class SpeechManager {
                 if (finished) return;
                 finished = true;
                 clearTimeout(giveUpTimer);
+                clearTimeout(lateTimer);
+                this._closeLateWindow();
                 window.sitePalWaiting = 0;
                 document.removeEventListener('sitePalAudioStarted', onAudioStart);
                 document.removeEventListener('sitePalTalkEnded', onEnd);
@@ -633,8 +701,14 @@ class SpeechManager {
             };
             const onAudioStart = () => {
                 clearTimeout(giveUpTimer);
+                if (queuedBefore > 0) {
+                    queuedBefore -= 1; // a backchannel word queued before this reply
+                    return;
+                }
                 if (firstAudio) {
                     firstAudio = false;
+                    clearTimeout(lateTimer);
+                    this._closeLateWindow();
                     this.recordEvent('reply_audio_started');
                 }
             };
@@ -685,9 +759,7 @@ class SpeechManager {
     pauseListening() {
         this._finalizer.abort('user_cancel');
         this._audioChunks = [];
-        if (this._vadReady && this._vad) {
-            this._vad.pause();
-        }
+        this._pauseVAD();
         if (this.turnManager.getState() === TurnState.USER_SPEAKING) {
             this.turnManager.reset();
         }

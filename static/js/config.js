@@ -11,6 +11,7 @@ window.history.replaceState(null, '', `?${URL_OPTIONS}`);
 // Turn-finalization thresholds for automatic, low-burden patient speech input.
 // These waits only start after the patient has spoken; before that, LUDI keeps listening.
 const VAD_REDEMPTION_FRAMES = 10;   // ~96 ms per frame: about 1 second of silence ends a speech segment
+const VAD_FRAME_MS = 96;
 const VAD_TAIL_MS = 960;
 const VAD_RUNTIME_FILE = 'ort-wasm-simd.wasm';
 const TURN_IDLE_PROMPT_MS = 8000;
@@ -21,6 +22,9 @@ const TURN_POST_SPEECH_GRACE_MS = Math.max(0, LATENCY_SECONDS * 1000 - VAD_TAIL_
 const SHORT_ANSWER_KINDS = ['name', 'readiness'];
 const SHORT_ANSWER_GRACE_MS = 0;
 const TURN_MAX_WAIT_FOR_SPEECH_MS = 65000;
+// After an answer ends, LUDI listens on until its reply starts (LateSpeech.js). A sound that lies inside
+// LUDI's own audio, or up to this long after it, is LUDI's voice heard by the microphone, not the patient.
+const ECHO_TAIL_MS = 300;
 
 // Backchannels: LUDI's short reaction once the patient has finished (Backchannel.js).
 // Chance of each kind per turn. LUDI never reacts two turns in a row.

@@ -615,11 +615,14 @@ class App {
 
         if (this._replyPending) return;
         this._replyPending = true;
+        // A spoken answer: LUDI listens on until its reply starts, to hear speech that comes late.
+        const late = inputModality === 'voice' ? speechManager.holdTurn() : null;
         try {
             ui.hideRepeatButton();
             this._lastSpokenText = '';
             ui.clearMessage();
 
+            speechManager.replyRequested();
             const data = await conversationAPI.sendMessage(text, this._buildTurnMetadata(inputModality, metadataExtra))
                 .finally(() => backchannel.stop());
             this._replyPending = false;
@@ -650,6 +653,7 @@ class App {
             turnManager.reset();
         } finally {
             this._replyPending = false;
+            speechManager.closeTurn(late);
         }
     }
 

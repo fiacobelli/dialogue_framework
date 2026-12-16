@@ -48,6 +48,7 @@ ALLOWED_EVENT_TYPES = {
     'prefetch_sent',
     'reply_audio_started',
     'reply_audio_error',
+    'late_speech',
 }
 
 ALLOWED_EVENT_METADATA = {
@@ -84,6 +85,8 @@ ALLOWED_EVENT_METADATA = {
     'error_message',
     'phrase',
     'gesture',
+    'after_turn_end_ms',
+    'overlap_ms',
 }
 
 
