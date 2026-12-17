@@ -19,7 +19,7 @@ DEFAULT_AVATAR_ID = 'black_female'
 AVATAR_PROFILES = {
     # Race mapping provided by Prof (W=White, L=Latino, B=Black)
     # Speech per language: SitePal engine 11 (Google), language 1 = English, 2 = Spanish.
-    # Voices chosen by Prof (December 17, 2026), except latino_male Spanish: his number (103) is a woman's voice.
+    # Voices chosen by Prof (December 17, 2026), except latino_male Spanish: 80 replaces 103, which is a woman's voice.
     'black_female': {
         'name': 'Ludi', 'scene_id': 2756814, 'gender': 'female', 'race': 'B',
         'en': {'engine': 11, 'language': 1, 'voice': 201},
@@ -43,7 +43,7 @@ AVATAR_PROFILES = {
     'latino_male': {
         'name': 'Ludi', 'scene_id': 2774647, 'gender': 'male', 'race': 'L',
         'en': {'engine': 11, 'language': 1, 'voice': 182},
-        'es': {'engine': 11, 'language': 2, 'voice': 92},
+        'es': {'engine': 11, 'language': 2, 'voice': 80},
     },
     'white_female': {
         'name': 'Ludi', 'scene_id': 2774648, 'gender': 'female', 'race': 'W',
