@@ -95,7 +95,7 @@
 }
 #conversation-screen.post-interview-mode .photo-layout #photoProgress.is-complete::before { content: "\2713  "; }
 
-/* "Preview my page" sits under the photos: off until all 3 are in, with a hint saying why. */
+/* The "Next" button sits under the photos: off until all 3 are in, with a hint saying why. */
 #conversation-screen.post-interview-mode .photo-main .generate-section {
     display: block;
     max-width: none;

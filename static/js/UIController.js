@@ -346,9 +346,7 @@ class UIController {
         const safeMax = Number(max || 3);
         this._photosComplete = safeCount >= safeMax;
         if (el) {
-            el.textContent = this._photosComplete
-                ? T('All {max} photos added. Tap a photo to change it.', { max: safeMax })
-                : T('{count} of {max} photos added', { count: safeCount, max: safeMax });
+            el.textContent = T('{count} of {max} photos added', { count: Math.min(safeCount, safeMax), max: safeMax });
             el.classList.toggle('is-complete', this._photosComplete);
         }
         const hint = document.getElementById('generateHint');
@@ -409,7 +407,7 @@ class UIController {
         if (btn) {
             btn.disabled = !this._photosComplete; // a page needs all 3 photos
             btn.classList.remove('is-busy');
-            btn.textContent = T('Preview my page');
+            btn.textContent = T('Next');
         }
     }
 

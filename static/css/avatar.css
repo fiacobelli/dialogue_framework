@@ -1236,7 +1236,7 @@
     font-size: 21px;
 }
 
-/* The "Preview my page" step has a single action: centre it on the screen. */
+/* The "Next" step has a single action: centre it on the screen. */
 #conversation-screen.post-interview-mode .generate-section {
     margin-top: auto;
     margin-bottom: auto;
