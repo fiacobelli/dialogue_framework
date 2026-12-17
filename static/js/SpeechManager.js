@@ -472,6 +472,11 @@ class SpeechManager {
         return this._late;
     }
 
+    /** When the pause after the last answer ended (the answer went to transcription), or null. */
+    turnEndedAt() {
+        return this._turnEndedAt;
+    }
+
     /** LUDI is asking for its reply: from now on, late speech is only logged. */
     replyRequested() {
         this._late?.requestReply();

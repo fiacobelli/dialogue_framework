@@ -36,6 +36,9 @@ const TURN_REOPEN_ENABLED = true;
 const MAX_REOPENS_PER_ANSWER = 3;
 const HOLD_POLL_MS = 250;     // how often LUDI asks the server whether the reply is ready
 const HOLD_MAX_MS = 20000;    // after this, LUDI asks for the reply anyway
+// A ready reply is still not asked for until this long after the pause, so a patient who goes on just after
+// it re-opens the answer. Meanwhile SitePal loads the reply's first words, so this adds little or no silence.
+const HOLD_MIN_MS = 1000;
 
 // Backchannels: LUDI's short reaction about a second into the pause after an answer (Backchannel.js): a word with a gesture.
 // Each answer gets one or not at random, with this chance, so the patient cannot tell when it will come.

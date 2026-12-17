@@ -18,7 +18,7 @@ from . import microsite
 from . import database as db
 from .patient_auth import issue_patient_token, is_patient_authorized
 from .structured_logging import log_event
-from .interview_prefetch import start_prefetch
+from .interview_prefetch import prefetched_reply, start_prefetch
 
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 logger = logging.getLogger(__name__)
@@ -258,7 +258,8 @@ def chat_prefetch():
     if lock and lock.locked():
         return jsonify({'started': False})
     status = start_prefetch(s, str(data.get('input') or '').strip(), _turn_meta(data))
-    return jsonify({'started': status is not None, 'ready': status == 'ready'})
+    reply = prefetched_reply(s) if status == 'ready' else ''
+    return jsonify({'started': status is not None, 'ready': status == 'ready', 'reply': reply})
 
 
 @api_bp.route('/chat', methods=['POST'])

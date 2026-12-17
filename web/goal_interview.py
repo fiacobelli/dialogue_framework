@@ -281,6 +281,12 @@ def apply_turn(
     return task_type, {'sufficient': True, 'reason': 'followup_answered' if awaiting == 'followup_answer' else 'answered'}
 
 
+def ack_then_question(reply: str, question: str) -> str:
+    """The model's acknowledgement, without any question it asked itself, then the section question."""
+    ack = ' '.join(s for s in re.split(r'(?<=[.!?])\s+', (reply or '').strip()) if '?' not in s).strip()
+    return f"{ack} {question}".strip() if ack else question
+
+
 def emit(msg, info_state, state, previous_state, answered_turn, task_type, decision,
          reply, latency, history, user_input, store_user) -> str:
     """Build the outgoing-turn + analytics contract and persist state. Returns final reply."""
@@ -300,11 +306,7 @@ def emit(msg, info_state, state, previous_state, answered_turn, task_type, decis
         norm_reply = (reply or '').strip().lower()
         norm_user = (user_input or '').strip().lower()
         echoed = bool(norm_reply) and (norm_reply in norm_user or norm_user in norm_reply)
-        if not reply or echoed:
-            reply = question
-        else:
-            ack = ' '.join(s for s in re.split(r'(?<=[.!?])\s+', reply.strip()) if '?' not in s).strip()
-            reply = f"{ack} {question}".strip() if ack else question
+        reply = question if not reply or echoed else ack_then_question(reply, question)
     state['last_task'] = task_type
     state['last_step_id'] = asked_step['id'] if asked_step else state.get('last_step_id')
     state['last_decision'] = decision

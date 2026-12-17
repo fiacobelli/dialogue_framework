@@ -9,8 +9,11 @@ import copy
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from .goal_interview import build_model_request, call_model, model_request_key
-from .interview_state import normalize_state
+from .goal_interview import (_can_probe, _join_reply, _text, ack_then_question, build_model_request, call_model,
+                             model_request_key, section_question)
+from .i18n import tr
+from .interview_flow_config import FINAL_PHOTOS_PROMPT, INTERVIEW_STEPS
+from .interview_state import current_step, normalize_state
 
 # The server answers one request at a time, so the model call must not run inside the request.
 _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix='interview-prefetch')
@@ -49,6 +52,29 @@ def start_prefetch(session: dict, user_input: str, turn_meta: dict) -> str | Non
     future = _executor.submit(_timed_call, goal.llm, llm_history, prompt, can_probe, session_id)
     session['msg']['_prefetch'] = (key, future, time.perf_counter())
     return 'running'
+
+
+def prefetched_reply(session: dict) -> str:
+    """What LUDI will say once the ready reply is asked for, built as run_turn and emit build it, so the
+    browser can load its first words while it still holds the turn (static/js/TurnHold.js). '' when not
+    known. Story answers only: other answers are rewritten by the code."""
+    current = session['msg'].get('_prefetch')
+    if not current or not current[1].done() or _failed(current[1]):
+        return ''
+    user = session['info_state'].user
+    state = normalize_state(copy.deepcopy(user.query('interview_state') or {}))
+    awaiting, step, turn = state.get('awaiting'), current_step(state), current[1].result()
+    if awaiting not in {'main_answer', 'followup_answer'} or not step or not turn.get('valid'):
+        return ''
+    lang = user.query('language') or 'en'
+    can_probe = _can_probe(state, awaiting, step)
+    if can_probe and turn.get('needs_followup') and _text(turn.get('followup_question')):
+        return _join_reply(turn.get('ack'), turn.get('followup_question'))
+    following = int(state.get('step_index') or 0) + 1
+    if following >= len(INTERVIEW_STEPS):
+        return tr(FINAL_PHOTOS_PROMPT, lang)
+    reply = (_text(turn.get('ack')) or _text(turn.get('reply'))) if can_probe else (turn.get('reply') or turn.get('ack') or '')
+    return ack_then_question(reply, section_question(following, True, lang))
 
 
 def _failed(future) -> bool:
