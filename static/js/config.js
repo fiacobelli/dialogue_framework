@@ -1,11 +1,17 @@
 // URL options: ?latency=<seconds of silence that end an answer>&text=1 (show helper hints)
+//   &backchannel=gray|pause|none (when LUDI says a short word like "mhm", see BACKCHANNEL_MODE)
 const URL_OPTIONS = new URLSearchParams(window.location.search);
 const LATENCY_SECONDS = Math.min(10, Math.max(1, parseFloat(URL_OPTIONS.get('latency')) || 3));
 const SHOW_HELPER_TEXT = URL_OPTIONS.get('text') === '1';
+// gray: right after the microphone button turns gray. pause: earlier, while LUDI is still listening. none: never.
+const DEFAULT_BACKCHANNEL_MODE = 'gray';
+const BACKCHANNEL_MODE = ['gray', 'pause', 'none'].includes(URL_OPTIONS.get('backchannel'))
+    ? URL_OPTIONS.get('backchannel') : DEFAULT_BACKCHANNEL_MODE;
 // Show the settings in use in the address bar, so they are easy to see and change.
 URL_OPTIONS.set('lang', window.APP_LANG);
 URL_OPTIONS.set('latency', LATENCY_SECONDS);
 URL_OPTIONS.set('text', SHOW_HELPER_TEXT ? '1' : '0');
+URL_OPTIONS.set('backchannel', BACKCHANNEL_MODE);
 window.history.replaceState(null, '', `?${URL_OPTIONS}`);
 
 // Turn-finalization thresholds for automatic, low-burden patient speech input.
@@ -40,11 +46,11 @@ const HOLD_MAX_MS = 20000;    // after this, LUDI asks for the reply anyway
 // it re-opens the answer. Meanwhile SitePal loads the reply's first words, so this adds little or no silence.
 const HOLD_MIN_MS = 1000;
 
-// Backchannels: LUDI's short reaction about a second into the pause after an answer (Backchannel.js): a word with a gesture.
+// Backchannels: LUDI's short reaction to an answer (Backchannel.js): a word with a gesture, at the moment set by BACKCHANNEL_MODE.
 // Each answer gets one or not at random, with this chance, so the patient cannot tell when it will come.
 const BACKCHANNEL_CHANCE = 0.5;
 const BACKCHANNEL_WORDS = {
-    en: ['uh-huh', 'hmmm', 'mm', 'mhm', 'ok', 'I see', 'right', 'got it', 'mm-hmm'],
+    en: ['uh-huh', 'hmmm', 'mm', 'mhm', 'ok', 'I see', 'right', 'got it', 'mm-hmm', 'okay'],
     es: ['ajá', 'mm', 'mhm', 'ya veo', 'claro', 'entiendo', 'okey'],
 };
 // SitePal has no nod, eyebrow or tilt call. Gaze: degrees (0 up, 90 right, 180 down), amplitude 0-100,

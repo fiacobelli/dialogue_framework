@@ -25,6 +25,7 @@ class App {
         this._startupTimeoutHandle = null;
         this._replyPending = false;
         this._turnPhrase = null; // this answer's backchannel word ('' for none), kept if the answer re-opens
+        this._phraseSaid = false; // that word has been said
         this._preloadNext = ''; // see the replyAudioStarted handler
     }
 
@@ -55,16 +56,28 @@ class App {
         turnManager.on(TurnState.SYSTEM_SPEAKING, () => ui.showSpeaking());
     }
 
+    /** This answer's backchannel word, picked once ('' for none). */
+    _choosePhrase() {
+        if (this._turnPhrase === null) this._turnPhrase = backchannel.choose();
+        return this._turnPhrase;
+    }
+
+    _sayPhrase() {
+        if (!this._turnPhrase || this._phraseSaid) return;
+        this._phraseSaid = true;
+        backchannel.play(this._turnPhrase);
+    }
+
     _setupSpeechHandlers() {
         speechManager.on('transcript', ({ full }) => ui.showTranscript(full, false));
 
         // Start the reply during the listening pause; the server drops it if the patient goes on.
-        // The backchannel plays now too, about a second into the pause, not at its end; once per answer.
+        // The backchannel word is picked now, so the early reply is prepared with it, even if it is said later.
         speechManager.on('earlyTranscript', ({ text, skipPhrase }) => {
             if (dictation.active || skipPhrase || this._replyPending) return;
-            if (this._turnPhrase === null) this._turnPhrase = backchannel.say();
-            const word = this._turnPhrase;
             speechManager.recordEvent('prefetch_sent', { transcript_words: text.split(/\s+/).length });
+            const word = this._choosePhrase();
+            if (BACKCHANNEL_MODE === 'pause') this._sayPhrase();
             conversationAPI.prefetch(text, word ? { backchannel: word } : {}).catch(() => {});
         });
 
@@ -72,9 +85,12 @@ class App {
             if (dictation.active) return;
             this._emptyCount = 0;
             ui.showTranscript(transcript, false);
-            // Short answers have no early transcript, so their backchannel plays here (Backchannel.js).
-            if (this._turnPhrase === null) this._turnPhrase = skipPhrase ? '' : backchannel.say();
-            const phrase = this._turnPhrase;
+            // The microphone button has just turned gray (ui.showTranscribing): say the word now, once per answer.
+            if (!skipPhrase) {
+                this._choosePhrase();
+                this._sayPhrase();
+            }
+            const phrase = this._phraseSaid ? this._turnPhrase : '';
             await this._processUserInput(transcript, 'voice', phrase ? { backchannel: phrase } : {}, !skipPhrase);
         });
 
@@ -87,7 +103,7 @@ class App {
             this._preloadNext = '';
             if (text) speechManager._speechParts(text).forEach(part => preloadFillerText(part));
         });
-        speechManager.on('listening', () => { this._turnPhrase = null; });
+        speechManager.on('listening', () => { this._turnPhrase = null; this._phraseSaid = false; });
 
         speechManager.on('empty', async ({ reason } = {}) => {
             if (dictation.active) return;

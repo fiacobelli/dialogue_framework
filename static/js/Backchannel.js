@@ -1,5 +1,5 @@
 /**
- * Backchannel - LUDI's short reaction about a second into the pause after an answer (App.js):
+ * Backchannel - LUDI's short reaction to an answer (App.js says when, from BACKCHANNEL_MODE):
  * a word ("mhm") with a gesture (nod), or nothing, picked at random (chance and lists in config.js).
  * Words only play through SitePal; the browser-voice fallback is skipped because its "ended"
  * event would open the microphone early.
@@ -15,18 +15,14 @@ class Backchannel {
         this._words().forEach(text => preloadFillerText(text));
     }
 
-    /** React (or not), at random. Returns the word said (sent with the answer so the reply does not repeat it), or ''. */
-    say() {
-        if (!canSpeakFiller()) return '';
-        const { word, gesture } = this._choose();
-        if (word) this._play(word, gesture);
-        return word;
-    }
-
-    _choose() {
+    /**
+     * Pick a word at random, or '' for none. Nothing is said yet: the early reply request already carries
+     * the word, so the reply does not repeat it.
+     */
+    choose() {
         const words = this._words();
-        if (!words.length || Math.random() >= BACKCHANNEL_CHANCE) return { word: '', gesture: '' };
-        return { word: pick(words), gesture: pick(Object.keys(BACKCHANNEL_GESTURES)) };
+        if (BACKCHANNEL_MODE === 'none' || !canSpeakFiller() || !words.length) return '';
+        return Math.random() < BACKCHANNEL_CHANCE ? pick(words) : '';
     }
 
     /** The reply is here (or the wait is over): cancel anything still to come. */
@@ -41,8 +37,9 @@ class Backchannel {
         return BACKCHANNEL_WORDS[window.APP_LANG] || [];
     }
 
-    _play(word, gesture) {
-        const shown = this._gesture(gesture);
+    /** Say a chosen word, with a gesture picked at random. */
+    play(word) {
+        const shown = this._gesture(pick(Object.keys(BACKCHANNEL_GESTURES)));
         speechManager.recordEvent('backchannel_played', { phrase: word, gesture: shown });
         this._pendingWord = word; // stop() records it as dropped if the reply comes first
         this._later(BACKCHANNEL_WORD_DELAY_MS, () => {
