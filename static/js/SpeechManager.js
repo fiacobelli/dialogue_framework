@@ -366,6 +366,7 @@ class SpeechManager {
             return;
         }
         this._speechDetectedCount++;
+        this._emit('speechStart');   // the patient's voice is on (AvatarBehaviour nods)
         if (this._vadFireTime === null) {
             this._vadFireTime = performance.now();
         }
@@ -379,6 +380,7 @@ class SpeechManager {
             return;
         }
         this.recordEvent('vad_speech_end');
+        this._emit('speechEnd');
         if (this._transcribing) return;
         if (!audio || !audio.length) return;
         this._audioChunks.push(audio);

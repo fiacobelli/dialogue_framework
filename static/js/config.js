@@ -57,6 +57,21 @@ const BACKCHANNEL_GESTURES = {
 // The word starts after the gesture, because speaking recenters the avatar's head.
 const BACKCHANNEL_WORD_DELAY_MS = 450;
 
+// LUDI's silent movements (AvatarBehaviour.js). All six avatars are 3D, so expressions work on each.
+// Listening nods: every everyMs (random in the range), if the patient is speaking, nod with this chance.
+const LISTENING_NODS = {
+    everyMs: [3000, 6000],
+    chance: 0.5,
+    gaze: { degrees: 180, amplitude: 15, holdMs: 350 },   // smaller than the backchannel nod
+};
+// Thinking look: after an answer, on this share of answers, until LUDI's voice starts.
+// Weight 0-1 (keep it light); seconds is a cap in case the reply never starts.
+const THINKING_LOOK = { chance: 0.5, expression: 'Thinking', weight: 0.4, seconds: 5 };
+// Head movement when LUDI is quiet: SitePal's setIdleMovement(frequency, amplitude), each 0-100.
+// SitePal's own default is 50, 50; 30, 30 was chosen from a side-by-side clip (it moves about a third as
+// often). Blinking is left at SitePal's default (about every 3 s): its setting can only make it faster.
+const AVATAR_IDLE_MOVEMENT = { frequency: 30, amplitude: 30 };
+
 // LUDI's first sentence is sent to the avatar on its own when it is at least this long: a shorter piece
 // loads faster than the whole reply, and the rest loads while it plays. A shorter one ("Thank you, Sam.")
 // goes with the next sentence, since the rest might not load before it ends.

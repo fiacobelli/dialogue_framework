@@ -59,6 +59,7 @@
             // Keep LUDI looking at the patient instead of following the mouse (SitePal API)
             if (typeof followCursor === 'function') followCursor(0);
             if (typeof recenter === 'function') recenter();
+            if (typeof avatarBehaviour !== 'undefined') avatarBehaviour.applyIdle(); // calmer idle head movement
             window.sitePalReady = true;
             // Load LUDI's first words in the chosen voice now, so they play right after Start.
             if (window.AVATAR_ID) preloadFillerText({{ greeting | tojson }});
@@ -381,6 +382,7 @@
     <script src="{{ url_for('static', filename='js/UIController.js') }}"></script>
     <script src="{{ url_for('static', filename='js/Dictation.js') }}"></script>
     <script src="{{ url_for('static', filename='js/App.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/AvatarBehaviour.js') }}"></script>
     <script src="{{ url_for('static', filename='js/AvatarPicker.js') }}"></script>
 </body>
 </html>
