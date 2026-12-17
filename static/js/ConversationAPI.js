@@ -3,6 +3,10 @@
  * Clean separation of network logic from UI
  */
 
+// This tab's session, so a page reload can resume it (App.startConversation). sessionStorage ends with
+// the tab, so a later patient on a shared device does not open this one's story.
+const SAVED_SESSION_KEY = 'transplantMicrositeSession';
+
 class ConversationAPI {
     constructor(baseUrl = window.APP_BASE_PATH || '') {
         this.baseUrl = baseUrl.replace(/\/$/, '');
@@ -54,6 +58,8 @@ class ConversationAPI {
         const data = await res.json();
         this.sessionId = data.session_id;
         this.patientToken = data.patient_token || null;
+        sessionStorage.setItem(SAVED_SESSION_KEY, JSON.stringify(
+            { sessionId: this.sessionId, patientToken: this.patientToken, avatarId, savedAt: Date.now() }));
         return {
             sessionId: data.session_id,
             patientToken: data.patient_token,
@@ -62,6 +68,39 @@ class ConversationAPI {
             progress: data.progress,
             expected_answer_kind: data.expected_answer_kind
         };
+    }
+
+    savedSession() {
+        let saved = null;
+        try {
+            saved = JSON.parse(sessionStorage.getItem(SAVED_SESSION_KEY));
+        } catch (_) { /* not ours: start over */ }
+        if (saved && Date.now() - saved.savedAt < SAVED_SESSION_MAX_AGE_MS) return saved;
+        this.forgetSession();
+        return null;
+    }
+
+    forgetSession() {
+        sessionStorage.removeItem(SAVED_SESSION_KEY);
+    }
+
+    /** The step a saved session is at, and what that step needs (web/routes_resume.py). */
+    async resumeSession({ sessionId, patientToken }, timeoutMs) {
+        const res = await fetch(this._url('/api/session/resume'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: sessionId, patient_token: patientToken }),
+            signal: AbortSignal.timeout?.(timeoutMs)
+        });
+        if (!res.ok) {
+            const err = new Error(`resume ${res.status}`);
+            err.status = res.status;
+            if (res.status === 403 || res.status === 404) this.forgetSession(); // gone, or not this tab's
+            throw err;
+        }
+        this.sessionId = sessionId;
+        this.patientToken = patientToken;
+        return res.json();
     }
 
     /**

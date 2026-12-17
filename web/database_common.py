@@ -53,6 +53,7 @@ ALLOWED_EVENT_TYPES = {
     'turn_reopened',
     'reply_hold',
     'reply_preloaded',
+    'session_resumed',
 }
 
 ALLOWED_EVENT_METADATA = {

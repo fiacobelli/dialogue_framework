@@ -83,6 +83,9 @@ const SPLIT_CLAUSE_MIN_CHARS = 30;
 const SPLIT_CLAUSE_REST_MIN_CHARS = 15;
 // If LUDI's speech never starts (e.g. SitePal failed to load it), stop waiting for it after this long and listen.
 const QUEUED_SPEECH_TIMEOUT_MS = 8000;
+// A page reload resumes this tab's session for this long after it started. sessionStorage ends with the tab, but a
+// browser can restore it (reopen closed tab), so on a shared device an old session must not come back for long.
+const SAVED_SESSION_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
 // Language config for speech recognition
 const LANG_CONFIG = {

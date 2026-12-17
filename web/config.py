@@ -115,8 +115,12 @@ MICROSITE_IMPACT_ITEMS = [
 
 # Localized Strings
 WELCOME_BACK = {
-    'en': 'Welcome back!'
+    'en': 'Welcome back!',
+    'es': '¡Qué gusto verle de nuevo!',
 }
+
+# After a page reload, how long to wait for a reply still being prepared (web/routes_resume.py).
+RESUME_WAIT_SECONDS = 20
 
 FALLBACK_PROMPT = 'You are a helpful assistant.'
 

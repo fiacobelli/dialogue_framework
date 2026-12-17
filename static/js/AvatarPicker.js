@@ -32,6 +32,16 @@ const avatarPicker = {
 
         const preset = new URLSearchParams(window.location.search).get('avatar');
         if (window.AVATAR_CHOICES[preset]) this.select(preset);
+
+        // After a page reload, resume the session this tab already started (App.startConversation).
+        const saved = conversationAPI.savedSession();
+        if (saved && window.AVATAR_CHOICES[saved.avatarId]) this._resume(saved);
+    },
+
+    async _resume(saved) {
+        this.el.style.display = 'none';
+        this.select(saved.avatarId);
+        if (await app.startConversation(saved) === false) this.el.style.display = '';
     },
 
     _validId(value) {

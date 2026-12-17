@@ -251,11 +251,13 @@ class App {
         const beginBtn = document.getElementById('beginBtn');
         if (beginBtn) beginBtn.addEventListener('click', () => {
             if (!this._startupReady) {
-                this.startConversation();
+                this.startConversation(conversationAPI.savedSession());
                 return;
             }
             this.beginInterview();
         });
+        // The hub is this page again: without this, it would resume the session instead of starting over.
+        document.getElementById('hubBackBtn')?.addEventListener('click', () => conversationAPI.forgetSession());
     }
 
     _waitForSitePal(timeoutMs = 15000) {
@@ -273,7 +275,11 @@ class App {
         });
     }
 
-    async startConversation() {
+    /**
+     * Start a new session, or resume this tab's saved one after a page reload (saved). A resume may be past
+     * the interview: then it opens that step. Returns false when the saved session cannot be resumed.
+     */
+    async startConversation(saved = null) {
         if (this._startupInProgress) return;
         this._startupInProgress = true;
         this._startupReady = false;
@@ -297,12 +303,19 @@ class App {
             const participantCode = sessionStorage.getItem('participantCode');
             const startupTimeoutMs = 25000;
             // Ask for the microphone while the session loads; beginInterview waits for the answer.
+            // Not on a resume: it may be at a later step, which needs no microphone.
             this._micCheckStartedAt = Math.round(performance.now());
-            this._micCheck = speechManager.preflightMicrophone();
-            const [data] = await Promise.all([
-                conversationAPI.startSession(window.APP_LANG, avatarId, participantCode, startupTimeoutMs),
-                this._waitForSitePal()
-            ]);
+            this._micCheck = saved ? null : speechManager.preflightMicrophone();
+            const sitePal = this._waitForSitePal();
+            const data = await (saved
+                ? conversationAPI.resumeSession(saved, startupTimeoutMs)
+                : conversationAPI.startSession(window.APP_LANG, avatarId, participantCode, startupTimeoutMs));
+            if (data.step && data.step !== 'interview') { // the later steps need no avatar
+                ui.hideBeginOverlay();
+                this._showResumedStep(data);
+                return true;
+            }
+            await sitePal;
             const elapsedMs = this._startupStartedAt === null ? null : Math.max(0, Math.round(performance.now() - this._startupStartedAt));
             console.info('[microsite] startup ready', { elapsedMs, avatarId });
 
@@ -320,10 +333,15 @@ class App {
                 this.beginInterview();
             } else {
                 ui.showMicPreflight('ready', T('Ludi is ready.'), T('Tap begin interview when you are ready.'));
-                ui.setBeginLoading(false, T('Begin interview'));
+                ui.setBeginLoading(false, T(saved ? 'Continue interview' : 'Begin interview'));
                 ui.showBeginOverlay();
             }
+            return true;
         } catch (err) {
+            if (err?.status === 403 || err?.status === 404) { // nothing to resume: choose an avatar as usual
+                ui.hideBeginOverlay();
+                return false;
+            }
             const elapsedMs = this._startupStartedAt === null ? null : Math.max(0, Math.round(performance.now() - this._startupStartedAt));
             console.warn('[microsite] startup failed', { elapsedMs, error: err?.message || String(err) });
             this._startupReady = false;
@@ -358,7 +376,7 @@ class App {
 
     async beginInterview() {
         if (!this._startupReady) {
-            await this.startConversation();
+            await this.startConversation(conversationAPI.savedSession());
             return;
         }
         if (this._speechActivated) return;
@@ -844,11 +862,7 @@ class App {
 
         try {
             const data = await conversationAPI.publishMicrosite(ui.getDraftReviewEdits());
-            const fullUrl = data.microsite_absolute_url || absoluteAppUrl(data.microsite_url);
-            this.micrositeUrl = fullUrl;
-            ui.showPublished();
-            ui.showCelebration(fullUrl, data.public_qr_image);
-            ui.showMicrositePreview(data);
+            this._showPublishedPage(data);
             ui.setStatus(T('Your link is ready.'));
         } catch (err) {
             ui.setReviewStatus(T('Could not create your link. Please try again.'), 'error');
@@ -858,6 +872,26 @@ class App {
                 btn.disabled = false;
                 btn.textContent = T('Finish and get my link');
             }
+        }
+    }
+
+    _showPublishedPage(data) {
+        const fullUrl = data.microsite_absolute_url || absoluteAppUrl(data.microsite_url);
+        this.micrositeUrl = fullUrl;
+        ui.showPublished();
+        ui.showCelebration(fullUrl, data.public_qr_image);
+        ui.showMicrositePreview(data);
+    }
+
+    /** A reload after the interview opens the step the patient was on (web/routes_resume.py). */
+    _showResumedStep(data) {
+        if (data.step === 'photos') {
+            this.startPhotoFlow().then(() => this.refreshPhotoStatusIfVisible()); // the photos already added
+        } else if (data.step === 'review') {
+            ui.showDraftReview(data.draft);
+        } else {
+            this._showPublishedPage(data.microsite);
+            if (data.unpublished) ui.showUnpublished();
         }
     }
 
@@ -947,6 +981,7 @@ class App {
     _restartConversation() {
         speechManager.destroy();
         sessionStorage.removeItem('participantCode');
+        conversationAPI.forgetSession();
         window.location.assign(appUrl(`/?lang=${encodeURIComponent(window.APP_LANG || 'en')}`));
     }
 
