@@ -19,21 +19,21 @@ DEFAULT_AVATAR_ID = 'black_female'
 AVATAR_PROFILES = {
     # Race mapping provided by Prof (W=White, L=Latino, B=Black)
     # Speech per language: SitePal engine 11 (Google), language 1 = English, 2 = Spanish.
-    # Spanish voices are the same Google Chirp3-HD voice in es-US until native voices are chosen.
+    # Voices chosen by Prof (December 17, 2026), except latino_male Spanish: his number (103) is a woman's voice.
     'black_female': {
         'name': 'Ludi', 'scene_id': 2756814, 'gender': 'female', 'race': 'B',
-        'en': {'engine': 11, 'language': 1, 'voice': 202},
-        'es': {'engine': 11, 'language': 2, 'voice': 106},
+        'en': {'engine': 11, 'language': 1, 'voice': 201},
+        'es': {'engine': 11, 'language': 2, 'voice': 89},
     },
     'latina_female': {
         'name': 'Ludi', 'scene_id': 2756815, 'gender': 'female', 'race': 'L',
-        'en': {'engine': 11, 'language': 1, 'voice': 189},
-        'es': {'engine': 11, 'language': 2, 'voice': 93},
+        'en': {'engine': 11, 'language': 1, 'voice': 187},
+        'es': {'engine': 11, 'language': 2, 'voice': 91},
     },
     'white_male': {
         'name': 'Ludi', 'scene_id': 2774645, 'gender': 'male', 'race': 'W',
-        'en': {'engine': 11, 'language': 1, 'voice': 192},
-        'es': {'engine': 11, 'language': 2, 'voice': 96},
+        'en': {'engine': 11, 'language': 1, 'voice': 184},
+        'es': {'engine': 11, 'language': 2, 'voice': 75},
     },
     'black_male': {
         'name': 'Ludi', 'scene_id': 2774646, 'gender': 'male', 'race': 'B',
@@ -42,13 +42,13 @@ AVATAR_PROFILES = {
     },
     'latino_male': {
         'name': 'Ludi', 'scene_id': 2774647, 'gender': 'male', 'race': 'L',
-        'en': {'engine': 11, 'language': 1, 'voice': 188},
+        'en': {'engine': 11, 'language': 1, 'voice': 182},
         'es': {'engine': 11, 'language': 2, 'voice': 92},
     },
     'white_female': {
         'name': 'Ludi', 'scene_id': 2774648, 'gender': 'female', 'race': 'W',
-        'en': {'engine': 11, 'language': 1, 'voice': 187},
-        'es': {'engine': 11, 'language': 2, 'voice': 91},
+        'en': {'engine': 11, 'language': 1, 'voice': 179},
+        'es': {'engine': 11, 'language': 2, 'voice': 83},
     },
 }
 
