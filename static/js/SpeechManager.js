@@ -443,6 +443,7 @@ class SpeechManager {
             return;
         }
         this.recordEvent('vad_misfire');
+        this._emit('speechEnd');   // a sound too short to be speech: it has ended too
         this._finalizer.speechMisfire();
     }
 

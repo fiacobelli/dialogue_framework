@@ -11,7 +11,7 @@ class AvatarBehaviour {
         this._speaking = false;   // the microphone hears the patient now
         this._nodTimer = null;
         this._thinking = false;
-        speech.on('listening', () => this._startNods());
+        speech.on('listening', () => { this._clearThinking(); this._startNods(); });
         speech.on('reopened', () => { this._clearThinking(); this._startNods(); });
         speech.on('speechStart', () => { this._speaking = true; });
         speech.on('speechEnd', () => { this._speaking = false; });
@@ -30,10 +30,15 @@ class AvatarBehaviour {
 
     _startNods() {
         this._stopNods();
+        this._scheduleNod();
+    }
+
+    /** The next nod chance. Only the speech events change _speaking, so long speech keeps its nods. */
+    _scheduleNod() {
         const [min, max] = LISTENING_NODS.everyMs;
         this._nodTimer = setTimeout(() => {
             if (this._speaking && Math.random() < LISTENING_NODS.chance) this._nod();
-            this._startNods();
+            this._scheduleNod();
         }, min + Math.random() * (max - min));
     }
 
