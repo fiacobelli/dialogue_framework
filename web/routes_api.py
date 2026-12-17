@@ -13,6 +13,7 @@ from .config import AVATAR_PROFILES, WELCOME_BACK, DEFAULT_AVATAR_ID, MAX_PHOTOS
 from .i18n import supported_lang
 from .session import create_session
 from .session_store import ensure_session, get_session, persist_session_state, set_session
+from .routes_resume import holds_session_lock
 from .interview_state import progress_snapshot
 from . import microsite
 from . import database as db
@@ -395,6 +396,7 @@ def client_events():
 
 
 @api_bp.route('/generate', methods=['POST'])
+@holds_session_lock
 def generate_microsite():
     """Generate microsite from conversation and photos."""
     data = request.json or {}
@@ -456,6 +458,7 @@ def generate_microsite():
         return jsonify({'error': str(e)}), 500
 
 @api_bp.route('/publish', methods=['POST'])
+@holds_session_lock
 def publish_microsite():
     """Publish a reviewed donor-page draft."""
     data = request.json or {}
@@ -514,6 +517,7 @@ def publish_microsite():
 
 
 @api_bp.route('/revise', methods=['POST'])
+@holds_session_lock
 def revise_microsite():
     """Apply a natural-language editing request to a private draft."""
     data = request.json or {}

@@ -256,8 +256,6 @@ class App {
             }
             this.beginInterview();
         });
-        // The hub is this page again: without this, it would resume the session instead of starting over.
-        document.getElementById('hubBackBtn')?.addEventListener('click', () => conversationAPI.forgetSession());
     }
 
     _waitForSitePal(timeoutMs = 15000) {
@@ -277,7 +275,7 @@ class App {
 
     /**
      * Start a new session, or resume this tab's saved one after a page reload (saved). A resume may be past
-     * the interview: then it opens that step. Returns false when the saved session cannot be resumed.
+     * the interview: then it opens that step.
      */
     async startConversation(saved = null) {
         if (this._startupInProgress) return;
@@ -313,7 +311,7 @@ class App {
             if (data.step && data.step !== 'interview') { // the later steps need no avatar
                 ui.hideBeginOverlay();
                 this._showResumedStep(data);
-                return true;
+                return;
             }
             await sitePal;
             const elapsedMs = this._startupStartedAt === null ? null : Math.max(0, Math.round(performance.now() - this._startupStartedAt));
@@ -336,11 +334,11 @@ class App {
                 ui.setBeginLoading(false, T(saved ? 'Continue interview' : 'Begin interview'));
                 ui.showBeginOverlay();
             }
-            return true;
         } catch (err) {
             if (err?.status === 403 || err?.status === 404) { // nothing to resume: choose an avatar as usual
                 ui.hideBeginOverlay();
-                return false;
+                avatarPicker.show();
+                return;
             }
             const elapsedMs = this._startupStartedAt === null ? null : Math.max(0, Math.round(performance.now() - this._startupStartedAt));
             console.warn('[microsite] startup failed', { elapsedMs, error: err?.message || String(err) });

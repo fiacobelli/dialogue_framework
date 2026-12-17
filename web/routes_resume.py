@@ -1,18 +1,33 @@
 """Resume a session after the page reloads: the step the patient was on, and what that step needs."""
 
+from functools import wraps
 from threading import Lock
 
 from flask import Blueprint, jsonify, request
 
 from .config import RESUME_WAIT_SECONDS, WELCOME_BACK
 from .goal_interview import _post_question
-from .interview_state import progress_snapshot
+from .interview_state import build_interview_state, normalize_state, progress_snapshot
 from .patient_auth import is_patient_authorized
 from .session_store import ensure_session, get_session
 from . import database as db
 from . import microsite
 
 resume_bp = Blueprint('resume', __name__, url_prefix='/api')
+
+
+def holds_session_lock(view):
+    """For requests that change the page (generate, revise, publish): hold the session's lock, the one
+    /api/chat holds, so a resume after a reload waits and shows their result."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        session_id = (request.get_json(silent=True) or {}).get('session_id')
+        s = ensure_session(session_id) if session_id else None
+        if not s:
+            return view(*args, **kwargs)  # the view answers 'Invalid session'
+        with s.setdefault('_chat_lock', Lock()):
+            return view(*args, **kwargs)
+    return wrapped
 
 
 def _current_question(state: dict, lang: str) -> str:
@@ -24,7 +39,8 @@ def _current_question(state: dict, lang: str) -> str:
 def _step(user) -> dict:
     lang = user.query('language') or 'en'
     phase = user.query('interview_phase') or 'WELCOME'
-    state = user.query('interview_state') or {}
+    # As /api/chat reads it (goal_interview.run_turn): a session saved before its opening has no state yet.
+    state = normalize_state(user.query('interview_state') or build_interview_state())
     # microsite_draft_status is saved with the page; publication_status may not be (see /api/publish).
     draft_status = user.query('microsite_draft_status')
     out = {'step': 'interview', 'progress': progress_snapshot(state, phase, len(user.query('photos') or []))}

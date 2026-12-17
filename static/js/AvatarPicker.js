@@ -33,15 +33,22 @@ const avatarPicker = {
         const preset = new URLSearchParams(window.location.search).get('avatar');
         if (window.AVATAR_CHOICES[preset]) this.select(preset);
 
-        // After a page reload, resume the session this tab already started (App.startConversation).
+        // Only a reload resumes the session this tab started (App.startConversation). Any other way here
+        // (a link, Back, a typed address) starts over: someone else may be using the device now.
+        if (performance.getEntriesByType?.('navigation')?.[0]?.type !== 'reload') conversationAPI.forgetSession();
         const saved = conversationAPI.savedSession();
         if (saved && window.AVATAR_CHOICES[saved.avatarId]) this._resume(saved);
     },
 
-    async _resume(saved) {
+    _resume(saved) {
         this.el.style.display = 'none';
         this.select(saved.avatarId);
-        if (await app.startConversation(saved) === false) this.el.style.display = '';
+        app.startConversation(saved);
+    },
+
+    /** Shown again when a saved session cannot be resumed. */
+    show() {
+        this.el.style.display = '';
     },
 
     _validId(value) {
