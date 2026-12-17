@@ -39,7 +39,7 @@ class TurnHold {
                 preloaded = true; // load the reply's first words now, so it starts sooner when asked for
                 const first = speechManager._speechParts(status.reply)[0];
                 preloadFillerText(first);
-                speechManager.recordEvent('reply_preloaded', { chars: first.length });
+                speechManager.recordEvent('reply_preloaded', { first_part_chars: first.length });
             }
             // Not while a sound is going on: it may be the patient going on, and re-open the answer.
             if (status.ready && !speechManager.isHearing() && held >= HOLD_MIN_MS) {

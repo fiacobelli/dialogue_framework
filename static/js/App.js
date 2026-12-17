@@ -851,7 +851,7 @@ class App {
             ui.showMicrositePreview(data);
             ui.setStatus(T('Your link is ready.'));
         } catch (err) {
-            ui.setStatus(T('Could not create your link. Please try again.'));
+            ui.setReviewStatus(T('Could not create your link. Please try again.'), 'error');
             console.error(err);
             const btn = document.getElementById('publishBtn');
             if (btn) {
@@ -866,7 +866,7 @@ class App {
         const btn = document.getElementById('reviseDraftBtn');
         const instruction = presetInstruction || input?.value.trim() || '';
         if (!instruction) {
-            ui.setStatus(T('Please describe what you would like changed.'));
+            ui.setReviewStatus(T('Please describe what you would like changed.'));
             input?.focus();
             return;
         }
@@ -875,14 +875,14 @@ class App {
         controls.forEach((button) => { button.disabled = true; });
         btn.classList.add('is-busy');
         btn.textContent = T('Updating preview...');
-        ui.setStatus(T('Updating your private preview...'));
+        ui.setReviewStatus(''); // the button says it is updating
         try {
             const data = await conversationAPI.reviseMicrosite(instruction, ui.getDraftReviewEdits());
             ui.showDraftReview(data);
-            ui.setStatus(T('Preview updated. Review it again before approving.'));
             document.getElementById('draftPreview')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } catch (err) {
-            ui.setStatus(T(err.message || 'The preview could not be updated. Please try again.'));
+            // Only the server's own messages (all translated); a network or proxy error would show raw text.
+            ui.setReviewStatus(T(err?.detail?.message || 'The preview could not be updated. Please try again.'), 'error');
             console.error(err);
         } finally {
             controls.forEach((button) => { button.disabled = false; });

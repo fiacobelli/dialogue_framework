@@ -340,6 +340,14 @@ class UIController {
         el.className = `photo-status ${type || 'info'}`;
     }
 
+    /** The preview page's own message line: #status is hidden after the interview. Same look as the photo page's. */
+    setReviewStatus(message, type = 'info') {
+        const el = document.getElementById('reviewStatus');
+        if (!el) return;
+        el.textContent = message || '';
+        el.className = `photo-status ${type || 'info'}`;
+    }
+
     updatePhotoProgress(count, max) {
         const el = document.getElementById('photoProgress');
         const safeCount = Number(count || 0);

@@ -17,8 +17,9 @@ class Dictation {
     /** Called by App after its own speech handlers, so those see `active` and skip dictated text. */
     bind() {
         speechManager.on('complete', ({ transcript }) => this._finish(transcript));
-        speechManager.on('empty', () => this._finish(''));
-        speechManager.on('error', () => this._finish(''));
+        // Any other reason is a failed transcription (e.g. the speech service is busy), not silence.
+        speechManager.on('empty', ({ reason } = {}) => this._finish('', !['no_audio', 'empty_transcript'].includes(reason)));
+        speechManager.on('error', () => this._finish('', true));
         speechManager.on('listeningAborted', () => this._finish(''));
     }
 
@@ -37,6 +38,7 @@ class Dictation {
         this._onText = onText;
         button.classList.add('is-listening');
         button.setAttribute('aria-pressed', 'true');
+        ui.setReviewStatus('');
         if (field) {
             this._placeholder = field.placeholder;
             field.placeholder = T('Listening... tap the microphone when you are done');
@@ -54,11 +56,11 @@ class Dictation {
         } catch (err) {
             console.warn('[Dictation] could not start', err);
             this._finish('');
-            ui.setStatus(T('Microphone is not ready.'));
+            ui.setReviewStatus(T('Microphone is not ready.'), 'error');
         }
     }
 
-    _finish(text) {
+    _finish(text, failed = false) {
         if (!this.active) return;
         this.active = false;
         turnManager.reset();
@@ -68,7 +70,9 @@ class Dictation {
         if (text) {
             this._onText(text);
         } else {
-            ui.setStatus(T("I didn't catch that clearly. Please try speaking again, or type your answer."));
+            ui.setReviewStatus(failed
+                ? T("Speech isn't working right now. Please type your change.")
+                : T("I didn't catch that clearly. Please try speaking again, or type your answer."), 'error');
         }
     }
 }

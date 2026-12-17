@@ -717,19 +717,9 @@
 }
 
 .photo-section p,
-.review-section > p,
 .celebration-section p {
     color: #78716C;
     text-align: center;
-}
-
-.review-section .eyebrow {
-    color: #E86F2C;
-    font-size: 18px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    margin-bottom: 8px;
-    text-transform: uppercase;
 }
 
 .photo-section .eyebrow {
@@ -740,10 +730,6 @@
     margin-bottom: 8px;
     text-align: center;
     text-transform: uppercase;
-}
-
-.review-copy {
-    margin-bottom: 18px;
 }
 
 .revision-request {

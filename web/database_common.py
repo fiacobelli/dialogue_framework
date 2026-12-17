@@ -52,6 +52,7 @@ ALLOWED_EVENT_TYPES = {
     'late_speech',
     'turn_reopened',
     'reply_hold',
+    'reply_preloaded',
 }
 
 ALLOWED_EVENT_METADATA = {

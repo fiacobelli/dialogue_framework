@@ -276,11 +276,7 @@
             </div>
 
             <div class="review-section" id="reviewSection" style="display:none;">
-                <p class="eyebrow">{{ t('Private preview') }}</p>
-                <h2>{{ t('Preview Your Page') }}</h2>
-                <p class="review-copy">
-                    {{ t('This preview is private. Review the page below, make corrections if needed, then approve it when it looks right.') }}
-                </p>
+                <h2>{{ t('Here is your page') }}</h2>
                 <a class="jump-to-changes" href="#reviewChanges">{{ t('Make changes') }} &#8595;</a>
 
                 <div class="donor-page-preview" id="draftPreview"></div>
@@ -288,19 +284,18 @@
                 <div class="hero-photo-picker" id="heroPhotoPicker" aria-label="{{ t('Choose main photo') }}"></div>
 
                 <div class="revision-request">
-                    <div class="revision-label">{{ t('Change the writing style') }}</div>
-                    <div class="revision-presets" aria-label="{{ t('Change writing style') }}">
+                    <label class="revision-label" for="revisionInstruction">{{ t('Want to change something?') }}</label>
+                    <div class="revision-presets" role="group" aria-label="{{ t('Change writing style') }}">
                         <button type="button" class="revision-preset"
-                                data-instruction="Make the wording warmer and more informal while preserving every fact.">{{ t('Make More Informal') }}</button>
+                                data-instruction="Make the wording warmer and more informal while preserving every fact.">{{ t('More informal') }}</button>
                         <button type="button" class="revision-preset"
-                                data-instruction="Make the wording more formal while preserving every fact.">{{ t('Make More Formal') }}</button>
+                                data-instruction="Make the wording more formal while preserving every fact.">{{ t('More formal') }}</button>
                         <button type="button" class="revision-preset"
-                                data-instruction="Make the wording more compelling while preserving every fact and avoiding exaggeration.">{{ t('Make More Compelling') }}</button>
+                                data-instruction="Make the wording more compelling while preserving every fact and avoiding exaggeration.">{{ t('More compelling') }}</button>
                     </div>
-                    <label for="revisionInstruction">{{ t('Something else you would like changed?') }}</label>
                     <div class="revision-input-row">
                         <textarea id="revisionInstruction" rows="3" maxlength="500"
-                                  placeholder="{{ t('Type it, or tap the microphone and say it') }}"></textarea>
+                                  placeholder="{{ t('Type a change, or tap the microphone') }}"></textarea>
                         <button type="button" class="speak-change-btn" id="speakChangeBtn" aria-pressed="false"
                                 aria-label="{{ t('Say what to change') }}" title="{{ t('Say what to change') }}">
                             <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"
@@ -309,6 +304,7 @@
                             </svg>
                         </button>
                     </div>
+                    <p class="photo-status" id="reviewStatus" role="status" aria-live="polite"></p>
                     <button id="reviseDraftBtn" type="button">{{ t('Update Preview') }}</button>
                 </div>
                 </div>
