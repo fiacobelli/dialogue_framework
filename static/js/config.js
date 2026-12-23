@@ -51,7 +51,7 @@ const HOLD_MIN_MS = 1000;
 const BACKCHANNEL_CHANCE = 0.5;
 const BACKCHANNEL_WORDS = {
     en: ['uh-huh', 'hmmm', 'mm', 'mhm', 'ok', 'I see', 'right', 'got it', 'mm-hmm', 'okay'],
-    es: ['ajá', 'mm', 'mhm', 'ya veo', 'claro', 'entiendo', 'okey'],
+    es: ['ajá', 'mm', 'mhm', 'ya veo', 'claro', 'entiendo', 'okey', 'hum', 'okei', 'eh...', 'este...', 'a ver'],
 };
 // SitePal has no nod, eyebrow or tilt call. Gaze: degrees (0 up, 90 right, 180 down), amplitude 0-100,
 // held for holdMs before recentering. Expression: amplitude 0-1, whole seconds; 3D avatars only (2D nod instead).
